@@ -122,6 +122,7 @@ const PLAN_FEATURES = [
   "Catálogo con tu logo y tus colores",
   "Productos con fotos, variantes y stock",
   "Pedidos ordenados directo a tu WhatsApp",
+  "Libro de reclamaciones virtual incluido",
   "Sin comisiones por venta",
 ];
 
@@ -138,6 +139,11 @@ const FAQS = [
   {
     question: "¿Noduza cobra comisión por venta?",
     answer: "No. Tu cliente te paga directo a ti, por Yape, Plin o en efectivo. El dinero nunca pasa por Noduza.",
+  },
+  {
+    question: "¿Incluye libro de reclamaciones?",
+    answer:
+      "Sí. Tu catálogo trae un libro de reclamaciones virtual con los datos de tu negocio, conforme a la Ley N° 29571. Tu cliente registra su reclamo desde el catálogo y tú lo respondes desde tu panel.",
   },
   {
     question: "¿Qué pasa cuando termine el periodo gratis?",
