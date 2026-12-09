@@ -2,6 +2,7 @@
 
 import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { whatsappDigits } from "@/lib/whatsapp";
 import { priceFormatter } from "@/lib/format";
 import { WhatsAppIcon } from "./icons";
 
@@ -133,7 +134,7 @@ export function CartProvider({
   };
 
   // Sin teléfono no hay a dónde enviar el pedido, así que el catálogo se muestra sin carrito.
-  const whatsappNumber = phone?.replace(/\D/g, "") ?? "";
+  const whatsappNumber = whatsappDigits(phone);
 
   return (
     <CartContext value={whatsappNumber ? value : null}>

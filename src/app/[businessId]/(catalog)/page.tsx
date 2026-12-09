@@ -155,6 +155,13 @@ function BusinessHeader({ business }: { business: Business }) {
             )}
           </div>
         )}
+
+        {/* Sin WhatsApp el carrito no aparece (ver cart.tsx): se explica en vez de dejar al comprador sin saber cómo pedir. */}
+        {!whatsapp && (
+          <p className="mt-4 max-w-2xl rounded-lg border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground/80">
+            Esta tienda todavía no recibe pedidos por aquí. Puedes ver sus productos y escribirle por sus redes sociales.
+          </p>
+        )}
       </div>
     </header>
   );

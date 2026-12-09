@@ -65,7 +65,7 @@ const STEPS = [
   },
   {
     title: "Sube tus productos",
-    description: "Fotos, precios, categorías, tallas y stock. Lo agotado se marca solo.",
+    description: "Fotos, precios, categorías y stock. Lo agotado se marca solo.",
   },
   {
     title: "Comparte tu enlace",
@@ -121,7 +121,7 @@ const DEMOS = [
 
 const PLAN_FEATURES = [
   "Catálogo con tu logo y tus colores",
-  "Productos con fotos, variantes y stock",
+  "Productos con fotos, precios y stock",
   "Pedidos ordenados directo a tu WhatsApp",
   "Libro de reclamaciones virtual incluido",
   "Sin comisiones por venta",
@@ -313,7 +313,7 @@ function CustomerView() {
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Así compra tu cliente</h2>
           <ul className="mt-6 space-y-4 text-gray-700 dark:text-gray-200">
             {[
-              "Busca entre tus productos y ve fotos, precios y tallas.",
+              "Busca entre tus productos y ve fotos, precios y descripciones.",
               "Arma su pedido con las cantidades que quiere.",
               "Elige delivery o recojo y cómo va a pagar.",
               "Te lo envía a tu WhatsApp, listo para confirmar.",

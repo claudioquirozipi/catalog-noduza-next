@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ApiError, getBusiness, getProduct, type Business, type Product } from "@/lib/api";
 import { PATH_HEADER } from "@/lib/path-header";
+import { whatsappDigits } from "@/lib/whatsapp";
 import type { CartProduct } from "./cart";
 
 function notFoundOn404(error: unknown): never {
@@ -39,7 +40,7 @@ export function getProductOrNotFound(businessId: string, productId: string) {
 
 // Enlaces de contacto listos para usar; cada uno es null si el negocio no llenó el dato.
 export function businessContact(business: Business) {
-  const phoneDigits = business.phone?.replace(/\D/g, "");
+  const phoneDigits = whatsappDigits(business.phone);
   const website = business.website?.trim();
   const address = business.address?.trim();
   return {
