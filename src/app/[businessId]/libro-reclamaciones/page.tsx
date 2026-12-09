@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getComplaintBusinessInfo } from "@/lib/api";
-import { getBusinessOrNotFound, getStoreOrRedirect } from "../catalog";
+import { getBusinessOrNotFound } from "../catalog";
 import { BookIcon } from "../icons";
 import { ComplaintForm, ComplaintTracker } from "./complaint-form";
 
@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: PageProps<"/[businessId]/libr
 // como todas las páginas del negocio (ver [businessId]/layout.tsx).
 export default async function ComplaintsBookPage({ params }: PageProps<"/[businessId]/libro-reclamaciones">) {
   const { businessId: key } = await params;
-  // getStoreOrRedirect responde 404 si el negocio no existe; el RUC solo lo da el endpoint de reclamos.
-  const business = await getStoreOrRedirect(key, "/libro-reclamaciones");
+  // Responde 404 si el negocio no existe; el RUC solo lo da el endpoint de reclamos.
+  const business = await getBusinessOrNotFound(key);
   const legal = await getComplaintBusinessInfo(business.id);
   const address = legal.address?.trim() || business.address?.trim();
 

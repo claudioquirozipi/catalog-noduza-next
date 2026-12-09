@@ -73,9 +73,10 @@ const STEPS = [
   },
 ];
 
+// Tiendas de ejemplo, con su enlace corto (si una cambia su enlace, el viejo igual redirige).
 const DEMOS = [
   {
-    id: "500164f7-c61b-4277-8c0f-6625d5fb6e1d",
+    slug: "sabor-urbano",
     name: "Sabor Urbano",
     kind: "Comida",
     description: "Hamburguesas, alitas y salchipapas para pedir por delivery.",
@@ -89,7 +90,7 @@ const DEMOS = [
     tone: "from-orange-500 to-red-600",
   },
   {
-    id: "4e7ebf7c-efa3-42c4-bb6d-f53600c81c38",
+    slug: "aura-botanica",
     name: "Aura Botánica",
     kind: "Cosmética natural",
     description: "Jabones, aceites y cuidado facial hechos a mano.",
@@ -102,7 +103,7 @@ const DEMOS = [
     tone: "from-emerald-500 to-teal-700",
   },
   {
-    id: "e73f6037-14e9-4bf4-8d20-316826e14e34",
+    slug: "regala-bonito-regalos-y-personalizados",
     name: "Regala Bonito",
     kind: "Regalos",
     description: "Boxes personalizados para cumpleaños, desayunos y ocasiones especiales.",
@@ -357,9 +358,9 @@ function Demos() {
         <SectionTitle title="Mira cómo se ve" subtitle="Tiendas de ejemplo hechas con Noduza. Entra y pruébalas como si fueras un cliente." />
         <ul className="grid gap-6 sm:grid-cols-3">
           {DEMOS.map((demo) => (
-            <li key={demo.id}>
+            <li key={demo.slug}>
               <Link
-                href={`/${demo.id}`}
+                href={`/${demo.slug}`}
                 className={`group block h-full overflow-hidden transition-transform hover:scale-[1.02] ${CARD}`}
               >
                 <div className={`flex h-28 items-center justify-center bg-linear-to-br ${demo.tone}`}>

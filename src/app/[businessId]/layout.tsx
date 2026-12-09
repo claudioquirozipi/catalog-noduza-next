@@ -5,7 +5,7 @@ import { NODUZA_SHARE_IMAGE } from "@/lib/share";
 import { clip } from "@/lib/seo";
 import { themeStyle } from "@/lib/theme";
 import { CartProvider } from "./cart";
-import { businessContact, getBusinessOrNotFound } from "./catalog";
+import { businessContact, getBusinessOrNotFound, getStoreOrRedirect } from "./catalog";
 import { BookIcon, GlobeIcon, MailIcon, MapPinIcon, WhatsAppIcon } from "./icons";
 
 // Metadatos del catálogo: el logo del negocio es el favicon y la imagen al compartir el enlace.
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[businessId]">)
 // así el carrito y los colores del negocio no se vuelven a montar.
 export default async function BusinessLayout({ children, params }: LayoutProps<"/[businessId]">) {
   const { businessId } = await params;
-  const business = await getBusinessOrNotFound(businessId);
+  const business = await getStoreOrRedirect(businessId);
 
   return (
     <div style={themeStyle(business.catalogSettings)} className="flex flex-1 flex-col bg-background text-foreground">

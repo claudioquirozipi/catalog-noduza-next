@@ -8,7 +8,6 @@ import { AddToCartButton } from "../cart";
 import {
   businessContact,
   getBusinessOrNotFound,
-  getStoreOrRedirect,
   productNameTransition,
   toCartProduct,
 } from "../catalog";
@@ -41,11 +40,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const page = Math.max(1, Number(pageParam) || 1);
   const q = typeof qParam === "string" ? qParam.trim() : "";
 
-  // Si la URL usa el id o un enlace viejo, se redirige al slug conservando la búsqueda y la página.
-  const query = new URLSearchParams();
-  if (q) query.set("q", q);
-  if (page > 1) query.set("page", String(page));
-  const business = await getStoreOrRedirect(key, "", query);
+  // Los enlaces viejos (id largo o slug anterior) ya los redirige el layout al slug actual.
+  const business = await getBusinessOrNotFound(key);
   const { slug } = business;
   const products = await getProducts(business.id, page, PAGE_SIZE, q);
 

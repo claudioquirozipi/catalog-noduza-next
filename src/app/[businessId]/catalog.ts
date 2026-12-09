@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { ApiError, getBusiness, getProduct, type Business, type Product } from "@/lib/api";
+import { PATH_HEADER } from "@/lib/path-header";
 import type { CartProduct } from "./cart";
 
 function notFoundOn404(error: unknown): never {
@@ -13,14 +15,19 @@ export function getBusinessOrNotFound(key: string) {
   return getBusiness(key).catch(notFoundOn404);
 }
 
-// Para las páginas: si la URL no usa el slug actual, redirige a la misma página con el slug.
+// Para el layout: si la URL no usa el slug actual (id largo o slug viejo), redirige a la misma página
+// con el slug, conservando el resto de la ruta y los parámetros (búsqueda, página, utm_*).
+// Se hace en el layout porque corre antes del esqueleto de carga (loading.tsx): así el servidor responde
+// con una redirección real y no con una página que después salta a otra.
 // Redirección temporal (307): si la tienda vuelve a un enlace que usó antes, el navegador no debe
 // tener guardada la redirección vieja.
-export async function getStoreOrRedirect(key: string, path = "", query?: URLSearchParams) {
+export async function getStoreOrRedirect(key: string) {
   const business = await getBusinessOrNotFound(key);
   if (key !== business.slug) {
-    const search = query?.toString();
-    redirect(`/${business.slug}${path}${search ? `?${search}` : ""}`);
+    // La ruta pedida llega en una cabecera desde src/proxy.ts. Si faltara, se va al inicio de la tienda.
+    const requested = new URL((await headers()).get(PATH_HEADER) ?? "/", "http://localhost");
+    const rest = requested.pathname.split("/").slice(2).join("/");
+    redirect(`/${business.slug}${rest ? `/${rest}` : ""}${requested.search}`);
   }
   return business;
 }

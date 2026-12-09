@@ -5,7 +5,6 @@ import { AddToCartButton } from "../../cart";
 import {
   getBusinessOrNotFound,
   getProductOrNotFound,
-  getStoreOrRedirect,
   productNameTransition,
   toCartProduct,
 } from "../../catalog";
@@ -67,7 +66,7 @@ export async function generateMetadata({ params }: PageProps<"/[businessId]/prod
 
 export default async function ProductPage({ params }: PageProps<"/[businessId]/productos/[productId]">) {
   const { businessId: key, productId } = await params;
-  const business = await getStoreOrRedirect(key, `/productos/${encodeURIComponent(productId)}`);
+  const business = await getBusinessOrNotFound(key);
   const product = await getProductOrNotFound(business.id, productId);
   const formatPrice = priceFormatter(business.currency);
 
