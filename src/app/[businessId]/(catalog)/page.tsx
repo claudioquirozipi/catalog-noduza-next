@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { getProducts, type Business, type Product } from "@/lib/api";
+import { SITE_URL } from "@/lib/share";
+import { JsonLd } from "@/lib/seo";
 import { AddToCartButton } from "../cart";
 import {
   businessContact,
+  getBusinessOrNotFound,
   getStoreOrRedirect,
   productNameTransition,
   toCartProduct,
@@ -14,6 +18,22 @@ import { ProductImage } from "../product-image";
 import { catalogHref, Pagination, ProductSearch } from "./search-and-pages";
 
 const PAGE_SIZE = 20;
+
+// Enlace canónico: Google cuenta como una sola página el catálogo con el id, con un slug viejo o con el actual.
+// Las páginas 2, 3… son canónicas de sí mismas (tienen otros productos). Las búsquedas no se indexan:
+// repetirían los mismos productos en miles de URLs.
+export async function generateMetadata({ params, searchParams }: PageProps<"/[businessId]">): Promise<Metadata> {
+  const { businessId: key } = await params;
+  const { page: pageParam, q: qParam } = await searchParams;
+  const business = await getBusinessOrNotFound(key);
+  const page = Math.max(1, Number(pageParam) || 1);
+  const searching = typeof qParam === "string" && qParam.trim() !== "";
+
+  return {
+    alternates: { canonical: page > 1 ? `/${business.slug}?page=${page}` : `/${business.slug}` },
+    ...(searching && { robots: { index: false, follow: true } }),
+  };
+}
 
 export default async function CatalogPage({ params, searchParams }: PageProps<"/[businessId]">) {
   const { businessId: key } = await params;
@@ -36,6 +56,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12">
+      <JsonLd data={storeJsonLd(business)} />
       <BusinessHeader business={business} />
 
       {showSearch && <ProductSearch slug={slug} q={q} />}
@@ -71,6 +92,22 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
       {totalPages > 1 && <Pagination slug={slug} q={q} page={page} totalPages={totalPages} />}
     </main>
   );
+}
+
+// Datos estructurados de la tienda (schema.org/Store): nombre, logo, teléfono y dirección para Google.
+function storeJsonLd(business: Business) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: business.name,
+    url: `${SITE_URL}/${business.slug}`,
+    ...(business.description && { description: business.description }),
+    ...(business.logo && { logo: business.logo, image: business.logo }),
+    ...(business.phone && { telephone: business.phone }),
+    ...(business.email && { email: business.email }),
+    ...(business.address?.trim() && { address: business.address.trim() }),
+    ...(business.website?.trim() && { sameAs: [businessContact(business).website!.href] }),
+  };
 }
 
 // Portada con el color principal del negocio y el logo superpuesto.

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_URL } from "@/lib/app-url";
-import { NODUZA_SHARE_IMAGE } from "@/lib/share";
+import { NODUZA_SHARE_IMAGE, SITE_URL } from "@/lib/share";
+import { JsonLd } from "@/lib/seo";
 import { Background } from "./_landing/background";
 import { LogoMark } from "./_landing/logo-mark";
 import { Nody } from "./_landing/nody";
@@ -19,6 +20,27 @@ export const metadata: Metadata = {
     siteName: "Noduza",
     images: [NODUZA_SHARE_IMAGE],
   },
+  alternates: { canonical: "/" },
+};
+
+// Datos estructurados de Noduza para Google: la empresa (nombre y logo) y el sitio.
+const NODUZA_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      name: "Noduza",
+      url: SITE_URL,
+      // PNG cuadrado de 180 px: Google pide al menos 112 px.
+      logo: `${SITE_URL}/apple-touch-icon.png`,
+    },
+    {
+      "@type": "WebSite",
+      name: "Noduza",
+      url: SITE_URL,
+      inLanguage: "es-PE",
+    },
+  ],
 };
 
 // Panel de Noduza (proyecto Angular), donde el negocio se registra y administra su catálogo.
@@ -132,6 +154,7 @@ export default function LandingPage() {
       <Background />
       <Header />
       <main className="flex-1">
+        <JsonLd data={NODUZA_JSON_LD} />
         <Hero />
         <HowItWorks />
         <CustomerView />

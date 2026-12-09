@@ -18,8 +18,9 @@ const geistMono = Geist_Mono({
 // Se declaran aquí y no como archivos favicon/icon en app/ para que esos archivos no se sumen en los catálogos.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Noduza Catálogo",
-  description: "Catálogo de productos",
+  // Valores por defecto (páginas de error, por ejemplo). La landing, los catálogos y los productos ponen los suyos.
+  title: "Noduza · Catálogos online con pedidos por WhatsApp",
+  description: "Catálogos online para negocios que venden por WhatsApp y redes sociales.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
@@ -27,7 +28,9 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
-  openGraph: { siteName: "Noduza", images: [NODUZA_SHARE_IMAGE] },
+  openGraph: { siteName: "Noduza", locale: "es_PE", images: [NODUZA_SHARE_IMAGE] },
+  // Imagen grande también al compartir en X/Twitter (toma el título, la descripción y la imagen de openGraph).
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Business } from "@/lib/api";
 import { NODUZA_SHARE_IMAGE } from "@/lib/share";
+import { clip } from "@/lib/seo";
 import { themeStyle } from "@/lib/theme";
 import { CartProvider } from "./cart";
 import { businessContact, getBusinessOrNotFound } from "./catalog";
@@ -12,16 +13,21 @@ import { BookIcon, GlobeIcon, MailIcon, MapPinIcon, WhatsAppIcon } from "./icons
 export async function generateMetadata({ params }: LayoutProps<"/[businessId]">): Promise<Metadata> {
   const { businessId } = await params;
   const business = await getBusinessOrNotFound(businessId);
-  const description = business.description?.trim() || `Mira el catálogo de ${business.name} y haz tu pedido por WhatsApp.`;
+  const description = clip(business.description?.trim() || `Mira el catálogo de ${business.name} y haz tu pedido por WhatsApp.`);
 
   return {
-    title: business.name,
+    // En Google se lee "Sabor Urbano · Catálogo"; al compartir por WhatsApp se ve solo el nombre (openGraph).
+    title: `${business.name} · Catálogo`,
     description,
     ...(business.logo && { icons: { icon: business.logo, apple: business.logo } }),
+    // Las tiendas de ejemplo no son negocios reales: no deben aparecer en Google.
+    // Las páginas del negocio que no definen robots (catálogo y productos) heredan esto.
+    ...(business.isDemo && { robots: { index: false, follow: true } }),
     openGraph: {
       title: business.name,
       description,
       siteName: business.name,
+      locale: "es_PE",
       type: "website",
       // openGraph reemplaza entero al del layout raíz, así que la imagen de Noduza se repite como respaldo.
       images: [business.logo ? { url: business.logo, alt: business.name } : NODUZA_SHARE_IMAGE],
