@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_URL } from "@/lib/app-url";
+import { noduzaWhatsappLink } from "@/lib/contact";
+import { WhatsAppIcon } from "./[businessId]/icons";
 import { NODUZA_SHARE_IMAGE, SITE_URL } from "@/lib/share";
 import { JsonLd } from "@/lib/seo";
 import { Background } from "./_landing/background";
@@ -46,6 +48,7 @@ const NODUZA_JSON_LD = {
 // Panel de Noduza (proyecto Angular), donde el negocio se registra y administra su catálogo.
 const REGISTER_URL = `${APP_URL}/auth/register`;
 const LOGIN_URL = `${APP_URL}/auth/login`;
+const SUPPORT_URL = noduzaWhatsappLink("Hola Noduza, tengo una duda sobre el catálogo.");
 
 // Mismos estilos que los componentes ui-card y ui-button del panel de Angular.
 const CARD =
@@ -164,7 +167,26 @@ export default function LandingPage() {
         <ForShoppers />
       </main>
       <Footer />
+      <SupportButton />
     </div>
+  );
+}
+
+// Botón flotante para preguntar antes de registrarse.
+function SupportButton() {
+  return (
+    <TrackedLink
+      event="Soporte por WhatsApp"
+      location="flotante"
+      href={SUPPORT_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="¿Dudas? Escríbenos por WhatsApp"
+      title="¿Dudas? Escríbenos"
+      className="fixed right-4 bottom-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105"
+    >
+      <WhatsAppIcon className="h-7 w-7" />
+    </TrackedLink>
   );
 }
 
@@ -450,12 +472,22 @@ function ForShoppers() {
 function Footer() {
   return (
     <footer className="border-t border-violet-300 bg-violet-100/50 dark:border-violet-800 dark:bg-gray-950/50">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-gray-600 sm:flex-row dark:text-gray-300">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 pt-8 pb-24 text-sm text-gray-600 sm:flex-row dark:text-gray-300">
         <Logo />
         <div className="flex gap-6">
           <a href={LOGIN_URL} className="hover:text-violet-600">Iniciar sesión</a>
           <TrackedLink event="Clic crear catálogo" location="pie" href={REGISTER_URL} className="hover:text-violet-600">
             Crear cuenta
+          </TrackedLink>
+          <TrackedLink
+            event="Soporte por WhatsApp"
+            location="pie"
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-violet-600"
+          >
+            Contacto
           </TrackedLink>
         </div>
         <p>© {new Date().getFullYear()} Noduza</p>

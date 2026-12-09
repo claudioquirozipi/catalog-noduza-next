@@ -4,7 +4,8 @@ import { track } from "@vercel/analytics";
 export type AnalyticsEvent =
   | "Clic crear catálogo" // botones de registro de la landing
   | "Pedido por WhatsApp" // botón "Enviar pedido por WhatsApp" del carrito
-  | "Consulta por WhatsApp"; // botón flotante de WhatsApp del catálogo
+  | "Consulta por WhatsApp" // botón flotante de WhatsApp del catálogo
+  | "Soporte por WhatsApp"; // botones de WhatsApp de Noduza en la landing
 
 type EventProps = Record<string, string | number | boolean | null>;
 
