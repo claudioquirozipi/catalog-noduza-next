@@ -149,7 +149,7 @@ const FAQS = [
   {
     question: "¿Qué pasa cuando termine el periodo gratis?",
     answer:
-      "El plan costará S/ 29 al mes. Te avisaremos con anticipación antes de empezar a cobrar, y si decides no continuar, no tendrás que pagar nada.",
+      "Te avisaremos con 30 días de anticipación antes de empezar a cobrar. Después, el plan cuesta S/ 29 al mes. Si decides no pagar, tu catálogo sigue gratis mostrando hasta 10 productos, y el resto no se borra.",
   },
   {
     question: "¿Sirve para servicios o reservas?",
@@ -424,7 +424,7 @@ function Pricing() {
             >
               Empezar gratis
             </TrackedLink>
-            <p className={`mt-3 text-center text-sm ${MUTED}`}>Te avisaremos antes de empezar a cobrar.</p>
+            <p className={`mt-3 text-center text-sm ${MUTED}`}>Te avisaremos con 30 días de anticipación antes de empezar a cobrar.</p>
           </div>
         </div>
       </div>
