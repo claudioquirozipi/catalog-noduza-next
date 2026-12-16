@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getComplaintBusinessInfo } from "@/lib/api";
+import { whatsappDigits } from "@/lib/whatsapp";
 import { getBusinessOrNotFound } from "../catalog";
 import { BookIcon } from "../icons";
 import { ComplaintForm, ComplaintTracker } from "./complaint-form";
@@ -48,7 +49,13 @@ export default async function ComplaintsBookPage({ params }: PageProps<"/[busine
 
       <ComplaintTracker businessId={business.id} />
 
-      <ComplaintForm businessId={business.id} businessName={business.name} currency={business.currency} />
+      <ComplaintForm
+        businessId={business.id}
+        businessName={business.name}
+        currency={business.currency}
+        contactEmail={business.email?.trim() || null}
+        contactWhatsapp={whatsappDigits(business.phone) || null}
+      />
 
       <p className="mt-8 text-center text-xs text-foreground/50">
         La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo

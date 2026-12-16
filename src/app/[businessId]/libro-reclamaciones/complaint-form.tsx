@@ -28,10 +28,14 @@ export function ComplaintForm({
   businessId,
   businessName,
   currency,
+  contactEmail,
+  contactWhatsapp,
 }: {
   businessId: string;
   businessName: string;
   currency: string;
+  contactEmail: string | null; // correo de la tienda
+  contactWhatsapp: string | null; // WhatsApp de la tienda, solo dígitos con código de país
 }) {
   const [complaintType, setComplaintType] = useState<ComplaintType>("RECLAMO");
   const [isMinor, setIsMinor] = useState(false);
@@ -209,8 +213,60 @@ export function ComplaintForm({
         <button type="submit" disabled={pending} className={`w-full ${BUTTON_PRIMARY}`}>
           {pending ? "Enviando…" : `Enviar ${label}`}
         </button>
+        <PrivacyNotice
+          businessName={businessName}
+          label={label}
+          contactEmail={contactEmail}
+          contactWhatsapp={contactWhatsapp}
+        />
       </div>
     </form>
+  );
+}
+
+// Aviso de privacidad (Ley N° 29733): quién recibe los datos, para qué y cómo pedir que se corrijan
+// o se borren. La responsable es la tienda; Noduza solo los guarda por encargo. El contacto es el de
+// la tienda: su correo o, si no tiene, su WhatsApp. El correo del dueño no se muestra porque es el
+// de su cuenta del panel.
+function PrivacyNotice({
+  businessName,
+  label,
+  contactEmail,
+  contactWhatsapp,
+}: {
+  businessName: string;
+  label: string;
+  contactEmail: string | null;
+  contactWhatsapp: string | null;
+}) {
+  const link = "underline hover:text-foreground";
+  let contact: ReactNode = <>escríbele a la tienda</>;
+  if (contactEmail) {
+    contact = (
+      <>
+        escribe a{" "}
+        <a href={`mailto:${contactEmail}`} className={link}>
+          {contactEmail}
+        </a>
+      </>
+    );
+  } else if (contactWhatsapp) {
+    contact = (
+      <>
+        escribe a la tienda por{" "}
+        <a href={`https://wa.me/${contactWhatsapp}`} target="_blank" rel="noopener noreferrer" className={link}>
+          WhatsApp
+        </a>
+      </>
+    );
+  }
+
+  return (
+    <p className="text-xs text-foreground/50">
+      <strong className="font-medium">Tus datos personales:</strong> los recibe {businessName} y solo se usan para
+      atender tu {label} y enviarte la respuesta. Noduza, la plataforma de este catálogo, los guarda a nombre de la
+      tienda. Para corregirlos o pedir que se borren, {contact}. Tu {label} se conserva el tiempo que pide la ley.
+    </p>
   );
 }
 
