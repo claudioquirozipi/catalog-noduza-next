@@ -109,13 +109,27 @@ export function getBusiness(key: string) {
   return apiGet<Business>("/v1/storefront/business", { businessId: key });
 }
 
-export function getProducts(businessId: string, page = 1, limit = 20, search?: string) {
+// La API los devuelve ordenados por categoría y luego por nombre (para mostrarlos agrupados).
+export function getProducts(businessId: string, page = 1, limit = 20, search?: string, categoryId?: number) {
   return apiGet<Paginated<Product>>("/v1/storefront/products", {
     businessId,
     page,
     limit,
     ...(search ? { search } : {}),
+    ...(categoryId ? { categoryId } : {}),
   });
+}
+
+// Categorías con al menos un producto visible, ordenadas por nombre.
+export type Category = { id: number; name: string; productCount: number };
+
+// Si falla (por ejemplo, la API aún no tiene este endpoint), el catálogo se muestra sin filtros en vez de caerse.
+export async function getCategories(businessId: string): Promise<Category[]> {
+  try {
+    return await apiGet<Category[]>("/v1/storefront/categories", { businessId });
+  } catch {
+    return [];
+  }
 }
 
 export function getProduct(businessId: string, productId: string) {

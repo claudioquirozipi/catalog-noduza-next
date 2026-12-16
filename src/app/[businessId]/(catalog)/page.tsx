@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { getProducts, type Business, type Product } from "@/lib/api";
+import { getCategories, getProducts, type Business, type Product } from "@/lib/api";
 import { SITE_URL } from "@/lib/share";
 import { JsonLd } from "@/lib/seo";
 import { AddToCartButton } from "../cart";
@@ -15,41 +15,53 @@ import { MapPinIcon } from "../icons";
 import { ExpandableDescription, ShareCatalogButton } from "./header-actions";
 import { priceFormatter } from "@/lib/format";
 import { ProductImage } from "../product-image";
-import { catalogHref, Pagination, ProductSearch } from "./search-and-pages";
+import { catalogHref, CategoryFilter, Pagination, ProductSearch } from "./search-and-pages";
+
 
 const PAGE_SIZE = 20;
 
+// Lee ?page=, ?q= y ?categoria= de la URL. Una categoría que no es un número se ignora.
+function readParams(sp: { [key: string]: string | string[] | undefined }) {
+  const page = Math.max(1, Number(sp.page) || 1);
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const categoria = Number(sp.categoria);
+  return { page, q, categoria: Number.isInteger(categoria) && categoria > 0 ? categoria : undefined };
+}
+
 // Enlace canónico: Google cuenta como una sola página el catálogo con el id, con un slug viejo o con el actual.
-// Las páginas 2, 3… son canónicas de sí mismas (tienen otros productos). Las búsquedas no se indexan:
-// repetirían los mismos productos en miles de URLs.
+// Las páginas 2, 3… y cada categoría son canónicas de sí mismas (tienen otros productos). Las búsquedas no se
+// indexan: repetirían los mismos productos en miles de URLs.
 export async function generateMetadata({ params, searchParams }: PageProps<"/[businessId]">): Promise<Metadata> {
   const { businessId: key } = await params;
-  const { page: pageParam, q: qParam } = await searchParams;
+  const { page, q, categoria } = readParams(await searchParams);
   const business = await getBusinessOrNotFound(key);
-  const page = Math.max(1, Number(pageParam) || 1);
-  const searching = typeof qParam === "string" && qParam.trim() !== "";
 
   return {
-    alternates: { canonical: page > 1 ? `/${business.slug}?page=${page}` : `/${business.slug}` },
-    ...(searching && { robots: { index: false, follow: true } }),
+    alternates: { canonical: catalogHref(business.slug, { page, categoria }) },
+    ...(q && { robots: { index: false, follow: true } }),
   };
 }
 
 export default async function CatalogPage({ params, searchParams }: PageProps<"/[businessId]">) {
   const { businessId: key } = await params;
-  const { page: pageParam, q: qParam } = await searchParams;
-  const page = Math.max(1, Number(pageParam) || 1);
-  const q = typeof qParam === "string" ? qParam.trim() : "";
+  const { page, q, categoria: categoriaParam } = readParams(await searchParams);
 
   // Los enlaces viejos (id largo o slug anterior) ya los redirige el layout al slug actual.
   const business = await getBusinessOrNotFound(key);
   const { slug } = business;
-  const products = await getProducts(business.id, page, PAGE_SIZE, q);
+  const categories = await getCategories(business.id);
+  // Una categoría que ya no existe o quedó vacía (enlace viejo) muestra todos los productos.
+  const categoria = categories.some((c) => c.id === categoriaParam) ? categoriaParam : undefined;
+  const products = await getProducts(business.id, page, PAGE_SIZE, q, categoria);
 
   const totalPages = Math.max(1, Math.ceil(products.total / PAGE_SIZE));
   const formatPrice = priceFormatter(business.currency);
   // Un negocio sin productos no necesita buscador.
   const showSearch = q !== "" || products.total > 0;
+  // Con una sola categoría los filtros y los títulos no aportan nada.
+  const showCategories = categories.length > 1;
+  // En "Todos" los productos van bajo el título de su categoría (la API los manda ordenados por categoría).
+  const groups = showCategories && !categoria ? groupByCategory(products.items) : [{ name: null, items: products.items }];
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12">
@@ -57,12 +69,13 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
       <BusinessHeader business={business} />
 
       {showSearch && <ProductSearch slug={slug} q={q} />}
+      {showCategories && <CategoryFilter slug={slug} q={q} categories={categories} active={categoria} />}
 
       {q && products.total > 0 && (
         <p className="mb-4 text-sm text-foreground/70">
           {products.total} {products.total === 1 ? "resultado" : "resultados"} para «{q}» ·{" "}
-          <Link href={catalogHref(slug, {})} className="underline">
-            Ver todos
+          <Link href={catalogHref(slug, { categoria })} className="underline">
+            Quitar búsqueda
           </Link>
         </p>
       )}
@@ -79,16 +92,35 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
           <p className="text-foreground/70">Este negocio aún no tiene productos.</p>
         )
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {products.items.map((product) => (
-            <ProductCard key={product.id} slug={slug} product={product} formatPrice={formatPrice} />
+        <div className="space-y-10">
+          {groups.map((group, i) => (
+            <section key={`${group.name}-${i}`} aria-label={group.name ?? undefined}>
+              {group.name && <h2 className="mb-4 text-lg font-semibold sm:text-xl">{group.name}</h2>}
+              <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {group.items.map((product) => (
+                  <ProductCard key={product.id} slug={slug} product={product} formatPrice={formatPrice} />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
 
-      {totalPages > 1 && <Pagination slug={slug} q={q} page={page} totalPages={totalPages} />}
+      {totalPages > 1 && <Pagination slug={slug} q={q} categoria={categoria} page={page} totalPages={totalPages} />}
     </main>
   );
+}
+
+// Junta los productos seguidos de la misma categoría. Si una categoría sigue en la página siguiente,
+// esa página repite su título: así se sabe qué se está viendo.
+function groupByCategory(items: Product[]) {
+  const groups: { name: string | null; items: Product[] }[] = [];
+  for (const product of items) {
+    const last = groups.at(-1);
+    if (last && last.name === product.category.name) last.items.push(product);
+    else groups.push({ name: product.category.name, items: [product] });
+  }
+  return groups;
 }
 
 // Datos estructurados de la tienda (schema.org/Store): nombre, logo, teléfono y dirección para Google.
@@ -172,10 +204,10 @@ function ProductCard({
     <li className="overflow-hidden rounded-lg border border-foreground/15">
       <Link href={`/${slug}/productos/${product.id}`} className="group block">
         <ProductImage product={product} loading="lazy" />
+        {/* Sin la categoría en la tarjeta: ya está en el título del grupo o en el filtro elegido. */}
         <div className="px-3 pt-3">
-          <p className="text-xs text-foreground/60">{product.category.name}</p>
           <ViewTransition name={productNameTransition(product.id)} share="morph" default="none">
-            <h2 className="w-fit font-medium group-hover:underline">{product.name}</h2>
+            <h3 className="w-fit font-medium group-hover:underline">{product.name}</h3>
           </ViewTransition>
         </div>
       </Link>

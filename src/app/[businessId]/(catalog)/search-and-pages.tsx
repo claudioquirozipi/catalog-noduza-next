@@ -1,14 +1,59 @@
 import Form from "next/form";
 import Link from "next/link";
+import type { Category } from "@/lib/api";
 import { SearchIcon } from "../icons";
 
-// URL del catálogo conservando la búsqueda; la página 1 no se escribe en la URL.
-export function catalogHref(slug: string, { q, page }: { q?: string; page?: number }) {
+// URL del catálogo conservando la búsqueda y la categoría; la página 1 no se escribe en la URL.
+export function catalogHref(slug: string, { q, page, categoria }: { q?: string; page?: number; categoria?: number }) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
+  if (categoria) params.set("categoria", String(categoria));
   if (page && page > 1) params.set("page", String(page));
   const query = params.toString();
   return `/${slug}${query ? `?${query}` : ""}`;
+}
+
+// Botones para filtrar por categoría. En el celular se deslizan de lado.
+// Cada botón conserva la búsqueda y vuelve a la página 1; no sube al inicio para no perder de vista los filtros.
+export function CategoryFilter({
+  slug,
+  q,
+  categories,
+  active,
+}: {
+  slug: string;
+  q: string;
+  categories: Category[];
+  active: number | undefined;
+}) {
+  const chip = "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors";
+  const on = `${chip} border-primary bg-primary text-primary-foreground`;
+  const off = `${chip} border-foreground/20 text-foreground/80 hover:bg-foreground/5`;
+
+  return (
+    <nav aria-label="Categorías" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1">
+      <Link
+        href={catalogHref(slug, { q })}
+        scroll={false}
+        aria-current={active ? undefined : "page"}
+        className={active ? off : on}
+      >
+        Todos
+      </Link>
+      {categories.map((category) => (
+        <Link
+          key={category.id}
+          href={catalogHref(slug, { q, categoria: category.id })}
+          scroll={false}
+          aria-current={active === category.id ? "page" : undefined}
+          className={active === category.id ? on : off}
+        >
+          {category.name}
+          <span className="ml-1.5 opacity-60">{category.productCount}</span>
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 export function ProductSearch({ slug, q }: { slug: string; q: string }) {
@@ -58,15 +103,17 @@ function pageItems(page: number, totalPages: number): (number | null)[] {
 export function Pagination({
   slug,
   q,
+  categoria,
   page,
   totalPages,
 }: {
   slug: string;
   q: string;
+  categoria?: number;
   page: number;
   totalPages: number;
 }) {
-  const href = (p: number) => catalogHref(slug, { q, page: p });
+  const href = (p: number) => catalogHref(slug, { q, categoria, page: p });
   const itemClass = "flex h-9 min-w-9 items-center justify-center rounded-md px-2";
 
   return (
