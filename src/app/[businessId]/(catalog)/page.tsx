@@ -64,9 +64,16 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const groups = showCategories && !categoria ? groupByCategory(products.items) : [{ name: null, items: products.items }];
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12">
+    <>
+    <BusinessHeader business={business} />
+    <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-12">
       <JsonLd data={storeJsonLd(business)} />
-      <BusinessHeader business={business} />
+      {/* Sin WhatsApp el carrito no aparece (ver cart.tsx): se explica en vez de dejar al comprador sin saber cómo pedir. */}
+      {!businessContact(business).whatsapp && (
+        <p className="mb-6 max-w-2xl rounded-lg border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground/80">
+          Esta tienda todavía no recibe pedidos por aquí. Puedes ver sus productos y escribirle por sus redes sociales.
+        </p>
+      )}
 
       {showSearch && <ProductSearch slug={slug} q={q} />}
       {showCategories && <CategoryFilter slug={slug} q={q} categories={categories} active={categoria} />}
@@ -108,6 +115,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
 
       {totalPages > 1 && <Pagination slug={slug} q={q} categoria={categoria} page={page} totalPages={totalPages} />}
     </main>
+    </>
   );
 }
 
@@ -139,24 +147,25 @@ function storeJsonLd(business: Business) {
   };
 }
 
-// Encabezado compacto: logo a la izquierda; nombre, descripción y dirección a la derecha.
-// Antes había una portada con el color principal, pero sin foto quedaba un rectángulo vacío.
-// Para escribir a la tienda está el botón flotante de WhatsApp (cart.tsx), así que aquí no se repite.
+// Encabezado: logo a la izquierda; nombre, descripción y dirección a la derecha, sobre una franja del
+// color principal que va de borde a borde de la pantalla. El texto usa el color legible sobre ese fondo
+// (primary-foreground: blanco o negro según el color). Para escribir a la tienda está el botón flotante
+// de WhatsApp (cart.tsx), así que aquí no se repite.
 function BusinessHeader({ business }: { business: Business }) {
-  const { whatsapp, address } = businessContact(business);
+  const { address } = businessContact(business);
 
   return (
-    <header className="mb-8 pt-4 sm:pt-8">
-      <div className="flex items-start gap-4 sm:gap-6">
+    <header className="bg-primary text-primary-foreground">
+      <div className="mx-auto flex w-full max-w-6xl items-start gap-4 px-4 py-6 sm:gap-6 sm:py-10">
         {business.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- las imágenes ya vienen optimizadas desde Cloudinary
           <img
             src={business.logo}
             alt=""
-            className="h-20 w-20 shrink-0 rounded-full bg-background object-cover ring-1 ring-foreground/15 sm:h-28 sm:w-28"
+            className="h-20 w-20 shrink-0 rounded-full bg-background object-cover ring-4 ring-primary-foreground/25 sm:h-28 sm:w-28"
           />
         ) : (
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary text-3xl font-semibold text-primary-foreground sm:h-28 sm:w-28 sm:text-4xl">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-3xl font-semibold text-primary sm:h-28 sm:w-28 sm:text-4xl">
             {business.name.charAt(0).toUpperCase()}
           </div>
         )}
@@ -172,7 +181,7 @@ function BusinessHeader({ business }: { business: Business }) {
               href={address.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 flex w-fit items-start gap-1.5 text-sm text-foreground/70 hover:text-foreground hover:underline"
+              className="mt-2 flex w-fit items-start gap-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground hover:underline"
             >
               <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />
               {address.label}
@@ -180,13 +189,6 @@ function BusinessHeader({ business }: { business: Business }) {
           )}
         </div>
       </div>
-
-      {/* Sin WhatsApp el carrito no aparece (ver cart.tsx): se explica en vez de dejar al comprador sin saber cómo pedir. */}
-      {!whatsapp && (
-        <p className="mt-6 max-w-2xl rounded-lg border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground/80">
-          Esta tienda todavía no recibe pedidos por aquí. Puedes ver sus productos y escribirle por sus redes sociales.
-        </p>
-      )}
     </header>
   );
 }

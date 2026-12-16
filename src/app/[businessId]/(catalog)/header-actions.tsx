@@ -23,15 +23,16 @@ export function ExpandableDescription({ text }: { text: string }) {
   }, []);
 
   return (
-    <div className="mt-1 max-w-2xl text-foreground/70">
-      <p ref={ref} className={expanded ? "" : "line-clamp-2"}>
+    // Va sobre la franja del color principal: hereda el color legible sobre ella.
+    <div className="mt-1 max-w-2xl">
+      <p ref={ref} className={`opacity-85 ${expanded ? "" : "line-clamp-2"}`}>
         {text}
       </p>
       {(overflows || expanded) && (
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="mt-0.5 text-sm font-medium text-foreground underline-offset-2 hover:underline"
+          className="mt-0.5 text-sm font-semibold underline underline-offset-2 hover:opacity-80"
         >
           {expanded ? "Ver menos" : "Ver más"}
         </button>
@@ -68,7 +69,8 @@ export function ShareCatalogButton({ url, businessName }: { url: string; busines
     <button
       type="button"
       onClick={share}
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/20 px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-foreground/5"
+      // Va sobre la franja del color principal.
+      className="flex shrink-0 items-center gap-1.5 rounded-full border border-primary-foreground/40 px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-foreground/10"
     >
       <ShareIcon />
       {copied ? "Enlace copiado" : "Compartir"}
