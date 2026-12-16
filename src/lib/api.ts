@@ -29,6 +29,9 @@ export type CatalogSettings = {
   primaryColor: string | null;
   backgroundColor: string | null;
   textColor: string | null;
+  // Texto sobre el color principal: "#ffffff", "#000000" o null (automático).
+  // Opcional: una API que aún no lo tiene no lo envía.
+  primaryTextColor?: string | null;
 };
 
 export type Product = {

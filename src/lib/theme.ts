@@ -31,11 +31,15 @@ function readableOn(hex: string) {
 }
 
 // Variables CSS que consumen las clases `bg-primary`, `text-foreground`, etc. (ver globals.css).
+// El texto sobre el color principal lo elige la tienda (blanco o negro) o, si no eligió, el que más contraste.
+const PRIMARY_TEXT_COLORS = ["#ffffff", "#000000"];
+
 export function themeStyle(settings: CatalogSettings | null): CSSProperties {
   const primary = pick(settings?.primaryColor, DEFAULT_THEME.primaryColor);
+  const chosen = settings?.primaryTextColor;
   return {
     "--primary": primary,
-    "--primary-foreground": readableOn(primary),
+    "--primary-foreground": chosen && PRIMARY_TEXT_COLORS.includes(chosen) ? chosen : readableOn(primary),
     "--background": pick(settings?.backgroundColor, DEFAULT_THEME.backgroundColor),
     "--foreground": pick(settings?.textColor, DEFAULT_THEME.textColor),
   } as CSSProperties;
