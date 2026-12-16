@@ -82,9 +82,9 @@ function BusinessFooter({ business }: { business: Business }) {
   return (
     <footer className="border-t border-foreground/15 text-sm print:hidden">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2">
+        {/* La descripción ya está en el encabezado del catálogo: aquí solo el nombre. */}
         <div>
           <p className="text-base font-semibold">{business.name}</p>
-          {business.description && <p className="mt-1 text-foreground/70">{business.description}</p>}
         </div>
 
         {contacts.length > 0 && (

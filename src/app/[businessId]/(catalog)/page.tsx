@@ -11,7 +11,8 @@ import {
   productNameTransition,
   toCartProduct,
 } from "../catalog";
-import { MapPinIcon, WhatsAppIcon } from "../icons";
+import { MapPinIcon } from "../icons";
+import { ExpandableDescription, ShareCatalogButton } from "./header-actions";
 import { priceFormatter } from "@/lib/format";
 import { ProductImage } from "../product-image";
 import { catalogHref, Pagination, ProductSearch } from "./search-and-pages";
@@ -106,63 +107,54 @@ function storeJsonLd(business: Business) {
   };
 }
 
-// Portada con el color principal del negocio y el logo superpuesto.
+// Encabezado compacto: logo a la izquierda; nombre, descripción y dirección a la derecha.
+// Antes había una portada con el color principal, pero sin foto quedaba un rectángulo vacío.
+// Para escribir a la tienda está el botón flotante de WhatsApp (cart.tsx), así que aquí no se repite.
 function BusinessHeader({ business }: { business: Business }) {
   const { whatsapp, address } = businessContact(business);
 
   return (
-    <header className="mb-8">
-      <div className="h-28 rounded-2xl bg-linear-to-br from-primary to-primary/60 sm:h-44" />
-      <div className="px-4 sm:px-6">
+    <header className="mb-8 pt-4 sm:pt-8">
+      <div className="flex items-start gap-4 sm:gap-6">
         {business.logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- las imágenes ya vienen optimizadas desde Cloudinary
           <img
             src={business.logo}
             alt=""
-            className="-mt-12 h-24 w-24 rounded-full bg-background object-cover ring-4 ring-background sm:-mt-14 sm:h-28 sm:w-28"
+            className="h-20 w-20 shrink-0 rounded-full bg-background object-cover ring-1 ring-foreground/15 sm:h-28 sm:w-28"
           />
         ) : (
-          <div className="-mt-12 flex h-24 w-24 items-center justify-center rounded-full bg-primary text-4xl font-semibold text-primary-foreground ring-4 ring-background sm:-mt-14 sm:h-28 sm:w-28">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary text-3xl font-semibold text-primary-foreground sm:h-28 sm:w-28 sm:text-4xl">
             {business.name.charAt(0).toUpperCase()}
           </div>
         )}
-        <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">{business.name}</h1>
-        {business.description && <p className="mt-1 max-w-2xl text-foreground/70">{business.description}</p>}
 
-        {(whatsapp || address) && (
-          <div className="mt-4 flex flex-wrap gap-2 text-sm">
-            {whatsapp && (
-              <a
-                href={whatsapp.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                <WhatsAppIcon />
-                Escríbenos
-              </a>
-            )}
-            {address && (
-              <a
-                href={address.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-full border border-foreground/20 px-3 py-1.5 text-foreground/80 transition-colors hover:bg-foreground/5"
-              >
-                <MapPinIcon />
-                {address.label}
-              </a>
-            )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <h1 className="text-2xl font-semibold sm:text-3xl">{business.name}</h1>
+            <ShareCatalogButton url={`${SITE_URL}/${business.slug}`} businessName={business.name} />
           </div>
-        )}
-
-        {/* Sin WhatsApp el carrito no aparece (ver cart.tsx): se explica en vez de dejar al comprador sin saber cómo pedir. */}
-        {!whatsapp && (
-          <p className="mt-4 max-w-2xl rounded-lg border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground/80">
-            Esta tienda todavía no recibe pedidos por aquí. Puedes ver sus productos y escribirle por sus redes sociales.
-          </p>
-        )}
+          {business.description && <ExpandableDescription text={business.description} />}
+          {address && (
+            <a
+              href={address.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex w-fit items-start gap-1.5 text-sm text-foreground/70 hover:text-foreground hover:underline"
+            >
+              <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />
+              {address.label}
+            </a>
+          )}
+        </div>
       </div>
+
+      {/* Sin WhatsApp el carrito no aparece (ver cart.tsx): se explica en vez de dejar al comprador sin saber cómo pedir. */}
+      {!whatsapp && (
+        <p className="mt-6 max-w-2xl rounded-lg border border-foreground/15 bg-foreground/5 px-4 py-3 text-sm text-foreground/80">
+          Esta tienda todavía no recibe pedidos por aquí. Puedes ver sus productos y escribirle por sus redes sociales.
+        </p>
+      )}
     </header>
   );
 }

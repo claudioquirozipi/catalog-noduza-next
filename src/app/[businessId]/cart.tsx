@@ -166,16 +166,46 @@ export function AddToCartButton({ product }: { product: CartProduct }) {
   if (!cart) return soldOut ? <p className="mt-2 text-sm text-red-600">Agotado</p> : null;
 
   const inCart = cart.items.find((item) => item.id === product.id)?.quantity ?? 0;
-  const maxReached = !soldOut && inCart >= product.stock;
+
+  // Ya está en el pedido: en vez de "Agregar otro", un selector − cantidad + que también deja quitar.
+  if (!soldOut && inCart > 0) {
+    const maxReached = inCart >= product.stock;
+    return (
+      <div className="mt-2 flex w-full items-center justify-between rounded-md bg-primary text-sm font-medium text-primary-foreground">
+        <button
+          type="button"
+          onClick={() => cart.setQuantity(product.id, inCart - 1)}
+          aria-label={inCart === 1 ? `Quitar ${product.name} del pedido` : `Quitar uno de ${product.name}`}
+          className="h-8 w-9 rounded-l-md text-lg leading-none transition-colors hover:bg-black/10"
+        >
+          −
+        </button>
+        <span aria-live="polite" className="text-center">
+          {inCart}
+          <span className="sr-only"> en el pedido</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => cart.add(product)}
+          disabled={maxReached}
+          aria-label={`Agregar uno más de ${product.name}`}
+          title={maxReached ? "No hay más stock" : undefined}
+          className="h-8 w-9 rounded-r-md text-lg leading-none transition-colors hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        >
+          +
+        </button>
+      </div>
+    );
+  }
 
   return (
     <button
       type="button"
       onClick={() => cart.add(product)}
-      disabled={soldOut || maxReached}
+      disabled={soldOut}
       className="mt-2 w-full rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-foreground/15 disabled:text-foreground/60"
     >
-      {soldOut ? "Agotado" : maxReached ? "Sin más stock" : inCart > 0 ? `Agregar otro (${inCart})` : "Agregar al carrito"}
+      {soldOut ? "Agotado" : "Agregar al carrito"}
     </button>
   );
 }
