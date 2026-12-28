@@ -78,7 +78,7 @@ export default async function ProductPage({ params }: PageProps<"/[businessId]/p
       </Link>
 
       <div className="mt-4 grid gap-8 md:grid-cols-2">
-        <ProductImage product={product} loading="eager" className="rounded-lg" />
+        <ProductImage product={product} loading="eager" sizes="(min-width: 1024px) 480px, (min-width: 768px) 50vw, 100vw" className="rounded-lg" />
 
         <div>
           <p className="text-sm text-foreground/60">{product.category.name}</p>

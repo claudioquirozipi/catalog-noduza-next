@@ -23,7 +23,7 @@ export function ExpandableDescription({ text }: { text: string }) {
   }, []);
 
   return (
-    // Va sobre la franja del color principal: hereda el color legible sobre ella.
+    // Hereda el color del encabezado (sobre la franja de color o sobre el fondo del catálogo).
     <div className="mt-1 max-w-2xl">
       <p ref={ref} className={`opacity-85 ${expanded ? "" : "line-clamp-2"}`}>
         {text}
@@ -43,7 +43,17 @@ export function ExpandableDescription({ text }: { text: string }) {
 
 // Para que el cliente de la tienda reenvíe el catálogo. En el celular abre el menú de compartir del sistema
 // (WhatsApp, Instagram…); en la computadora, donde casi nunca existe, copia el enlace.
-export function ShareCatalogButton({ url, businessName }: { url: string; businessName: string }) {
+// En el celular es solo el ícono, para dejarle el ancho al nombre de la tienda.
+export function ShareCatalogButton({
+  url,
+  businessName,
+  onCover = false,
+}: {
+  url: string;
+  businessName: string;
+  // Sobre la foto de portada lleva fondo oscuro propio: se lee con cualquier imagen.
+  onCover?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -69,11 +79,17 @@ export function ShareCatalogButton({ url, businessName }: { url: string; busines
     <button
       type="button"
       onClick={share}
-      // Va sobre la franja del color principal.
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-primary-foreground/40 px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-foreground/10"
+      aria-label="Compartir catálogo"
+      className={`flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors sm:px-3.5 ${
+        onCover
+          ? "bg-black/55 text-white backdrop-blur-sm hover:bg-black/70"
+          : "border border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10"
+      }`}
     >
       <ShareIcon />
-      {copied ? "Enlace copiado" : "Compartir"}
+      <span aria-live="polite" className={copied ? "" : "hidden sm:inline"}>
+        {copied ? "Enlace copiado" : "Compartir"}
+      </span>
     </button>
   );
 }

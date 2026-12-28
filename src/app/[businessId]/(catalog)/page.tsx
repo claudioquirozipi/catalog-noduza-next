@@ -14,11 +14,16 @@ import {
 import { MapPinIcon } from "../icons";
 import { ExpandableDescription, ShareCatalogButton } from "./header-actions";
 import { priceFormatter } from "@/lib/format";
+import { imageAt } from "@/lib/image";
 import { ProductImage } from "../product-image";
 import { catalogHref, CategoryFilter, Pagination, ProductSearch } from "./search-and-pages";
 
 
 const PAGE_SIZE = 20;
+
+// Una categoría con menos productos que esto deja su fila casi vacía. Si la mitad o más son así, "Todos" es
+// una sola cuadrícula en vez de un título por categoría.
+const MIN_PRODUCTS_PER_GROUP = 3;
 
 // Lee ?page=, ?q= y ?categoria= de la URL. Una categoría que no es un número se ignora.
 function readParams(sp: { [key: string]: string | string[] | undefined }) {
@@ -60,8 +65,12 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const showSearch = q !== "" || products.total > 0;
   // Con una sola categoría los filtros y los títulos no aportan nada.
   const showCategories = categories.length > 1;
-  // En "Todos" los productos van bajo el título de su categoría (la API los manda ordenados por categoría).
-  const groups = showCategories && !categoria ? groupByCategory(products.items) : [{ name: null, items: products.items }];
+  // En "Todos" los productos van bajo el título de su categoría (la API los manda ordenados por categoría),
+  // salvo que haya muy pocos por categoría o sea una búsqueda: ahí van juntos y la tarjeta dice su categoría.
+  const showingAll = showCategories && !categoria;
+  const smallCategories = categories.filter((c) => c.productCount < MIN_PRODUCTS_PER_GROUP).length;
+  const grouped = showingAll && !q && smallCategories < categories.length / 2;
+  const groups = grouped ? groupByCategory(products.items) : [{ name: null, items: products.items }];
 
   return (
     <>
@@ -105,7 +114,13 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
               {group.name && <h2 className="mb-4 text-lg font-semibold sm:text-xl">{group.name}</h2>}
               <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                 {group.items.map((product) => (
-                  <ProductCard key={product.id} slug={slug} product={product} formatPrice={formatPrice} />
+                  <ProductCard
+                    key={product.id}
+                    slug={slug}
+                    product={product}
+                    formatPrice={formatPrice}
+                    showCategory={showingAll && !grouped}
+                  />
                 ))}
               </ul>
             </section>
@@ -147,49 +162,100 @@ function storeJsonLd(business: Business) {
   };
 }
 
-// Encabezado: logo a la izquierda; nombre, descripción y dirección a la derecha, sobre una franja del
-// color principal que va de borde a borde de la pantalla. El texto usa el color legible sobre ese fondo
-// (primary-foreground: blanco o negro según el color). Para escribir a la tienda está el botón flotante
-// de WhatsApp (cart.tsx), así que aquí no se repite.
+// Encabezado de la tienda. Para escribirle está el botón flotante de WhatsApp (cart.tsx), así que aquí no se repite.
+// - Con portada: la foto arriba, el logo montado sobre su borde y el texto debajo, sobre el fondo del catálogo.
+//   El texto no va encima de la foto porque con muchas imágenes no se leería.
+// - Sin portada: franja del color principal de borde a borde, con el texto en el color legible sobre él.
 function BusinessHeader({ business }: { business: Business }) {
-  const { address } = businessContact(business);
+  const desktop = business.catalogSettings?.coverDesktopUrl;
+  const mobile = business.catalogSettings?.coverMobileUrl;
+  const share = { url: `${SITE_URL}/${business.slug}`, businessName: business.name };
+
+  if (desktop || mobile) {
+    return (
+      <header className="mx-auto w-full max-w-6xl sm:px-4 sm:pt-4">
+        <div className="relative">
+          <CoverImage desktop={desktop} mobile={mobile} />
+          <div className="absolute top-3 right-3">
+            <ShareCatalogButton {...share} onCover />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 px-4 sm:flex-row sm:gap-6 sm:px-6">
+          <BusinessLogo business={business} className="relative -mt-12 ring-background sm:-mt-10" />
+          <div className="min-w-0 flex-1 sm:pt-4">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{business.name}</h1>
+            <BusinessInfo business={business} />
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="bg-primary text-primary-foreground">
       <div className="mx-auto flex w-full max-w-6xl items-start gap-4 px-4 py-6 sm:gap-6 sm:py-10">
-        {business.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- las imágenes ya vienen optimizadas desde Cloudinary
-          <img
-            src={business.logo}
-            alt=""
-            className="h-20 w-20 shrink-0 rounded-full bg-background object-cover ring-4 ring-primary-foreground/25 sm:h-28 sm:w-28"
-          />
-        ) : (
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-3xl font-semibold text-primary sm:h-28 sm:w-28 sm:text-4xl">
-            {business.name.charAt(0).toUpperCase()}
-          </div>
-        )}
-
+        <BusinessLogo business={business} className="ring-primary-foreground/25" />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <h1 className="text-2xl font-semibold sm:text-3xl">{business.name}</h1>
-            <ShareCatalogButton url={`${SITE_URL}/${business.slug}`} businessName={business.name} />
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="min-w-0 text-2xl font-bold tracking-tight wrap-break-word sm:text-3xl">{business.name}</h1>
+            <ShareCatalogButton {...share} />
           </div>
-          {business.description && <ExpandableDescription text={business.description} />}
-          {address && (
-            <a
-              href={address.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 flex w-fit items-start gap-1.5 text-sm text-primary-foreground/80 hover:text-primary-foreground hover:underline"
-            >
-              <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />
-              {address.label}
-            </a>
-          )}
+          <BusinessInfo business={business} />
         </div>
       </div>
     </header>
+  );
+}
+
+// El navegador descarga solo la portada de su tamaño de pantalla. Si la tienda subió una sola, sirve para ambos.
+// Las proporciones (2:1 en celular, 4:1 en computadora) son las que sugiere el panel al subirlas.
+function CoverImage({ desktop, mobile }: { desktop?: string | null; mobile?: string | null }) {
+  const small = mobile ? imageAt(mobile, 1080) : imageAt(desktop!, 1920);
+  const large = imageAt((desktop || mobile)!, 1920);
+  return (
+    <picture>
+      <source media="(min-width: 640px)" srcSet={large} />
+      <img
+        src={small}
+        alt=""
+        fetchPriority="high"
+        className="aspect-2/1 w-full bg-foreground/5 object-cover sm:aspect-4/1 sm:rounded-2xl"
+      />
+    </picture>
+  );
+}
+
+function BusinessLogo({ business, className }: { business: Business; className: string }) {
+  const size = "h-20 w-20 shrink-0 rounded-full ring-4 sm:h-28 sm:w-28";
+  return business.logo ? (
+    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary ya entrega la imagen optimizada (lib/image.ts)
+    <img src={imageAt(business.logo, 320)} alt="" className={`${size} bg-background object-cover ${className}`} />
+  ) : (
+    <div
+      className={`${size} flex items-center justify-center bg-primary-foreground text-3xl font-semibold text-primary sm:text-4xl ${className}`}
+    >
+      {business.name.charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
+function BusinessInfo({ business }: { business: Business }) {
+  const { address } = businessContact(business);
+  return (
+    <>
+      {business.description && <ExpandableDescription text={business.description} />}
+      {address && (
+        <a
+          href={address.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 flex w-fit items-start gap-1.5 text-sm opacity-80 hover:underline hover:opacity-100"
+        >
+          <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />
+          {address.label}
+        </a>
+      )}
+    </>
   );
 }
 
@@ -197,23 +263,31 @@ function ProductCard({
   slug,
   product,
   formatPrice,
+  showCategory,
 }: {
   slug: string;
   product: Product;
   formatPrice: (n: number) => string;
+  // Solo si no se ve ya en el título del grupo o en el filtro elegido.
+  showCategory: boolean;
 }) {
   return (
-    <li className="overflow-hidden rounded-lg border border-foreground/15">
+    <li className="flex flex-col overflow-hidden rounded-xl border border-foreground/10 transition-shadow hover:shadow-md">
       <Link href={`/${slug}/productos/${product.id}`} className="group block">
-        <ProductImage product={product} loading="lazy" />
-        {/* Sin la categoría en la tarjeta: ya está en el título del grupo o en el filtro elegido. */}
+        <ProductImage
+          product={product}
+          loading="lazy"
+          sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
+        />
         <div className="px-3 pt-3">
+          {showCategory && <p className="mb-0.5 truncate text-xs text-foreground/60">{product.category.name}</p>}
           <ViewTransition name={productNameTransition(product.id)} share="morph" default="none">
             <h3 className="w-fit font-medium group-hover:underline">{product.name}</h3>
           </ViewTransition>
         </div>
       </Link>
-      <div className="px-3 pb-3">
+      {/* Al fondo de la tarjeta: los botones de una fila quedan alineados aunque un nombre ocupe dos líneas. */}
+      <div className="mt-auto px-3 pb-3">
         <p className="mt-1 font-semibold">{formatPrice(Number(product.price))}</p>
         <AddToCartButton product={toCartProduct(product)} />
       </div>

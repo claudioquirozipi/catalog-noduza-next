@@ -4,6 +4,7 @@ import { createContext, use, useState, useSyncExternalStore, type ReactNode } fr
 import { trackEvent } from "@/lib/analytics";
 import { whatsappDigits } from "@/lib/whatsapp";
 import { priceFormatter } from "@/lib/format";
+import { imageAt } from "@/lib/image";
 import { WhatsAppIcon } from "./icons";
 
 export type CartProduct = {
@@ -203,7 +204,7 @@ export function AddToCartButton({ product }: { product: CartProduct }) {
       type="button"
       onClick={() => cart.add(product)}
       disabled={soldOut}
-      className="mt-2 w-full rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-foreground/15 disabled:text-foreground/60"
+      className="mt-2 w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-foreground/15 disabled:text-foreground/60"
     >
       {soldOut ? "Agotado" : "Agregar al carrito"}
     </button>
@@ -331,8 +332,8 @@ function CartDrawer({
                     {items.map((item) => (
                       <li key={item.id} className="flex gap-3 py-3">
                         {item.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- las imágenes ya vienen optimizadas desde Cloudinary
-                          <img src={item.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded object-cover" />
+                          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary ya entrega la imagen optimizada (lib/image.ts)
+                          <img src={imageAt(item.imageUrl, 320)} alt="" className="h-16 w-16 shrink-0 rounded object-cover" />
                         ) : (
                           <div className="h-16 w-16 shrink-0 rounded bg-foreground/5" />
                         )}
