@@ -11,3 +11,20 @@ export function imageAt(url: string, width: number) {
 export function imageSrcSet(url: string, widths: number[]) {
   return CLOUDINARY_ORIGINAL.test(url) ? widths.map((w) => `${imageAt(url, w)} ${w}w`).join(", ") : undefined;
 }
+
+// Imagen al compartir el enlace (openGraph). WhatsApp no muestra la vista previa si la imagen pesa mucho (las
+// originales pasan de 1 MB): se pide un JPG cuadrado y liviano, con fondo blanco si no es cuadrada o es
+// transparente. Sin f_auto: no todas las apps que leen el enlace aceptan WebP o AVIF.
+const SHARE_SIZE = 600;
+
+export function shareImage(url: string, alt: string) {
+  if (!CLOUDINARY_ORIGINAL.test(url)) return { url, alt };
+  const transform = `b_white,c_pad,w_${SHARE_SIZE},h_${SHARE_SIZE},f_jpg,q_auto`;
+  return {
+    url: url.replace(CLOUDINARY_ORIGINAL, `$1${transform}/$2`),
+    width: SHARE_SIZE,
+    height: SHARE_SIZE,
+    type: "image/jpeg",
+    alt,
+  };
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Business } from "@/lib/api";
+import { imageAt, shareImage } from "@/lib/image";
 import { NODUZA_SHARE_IMAGE } from "@/lib/share";
 import { clip } from "@/lib/seo";
 import { themeStyle } from "@/lib/theme";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[businessId]">)
     // En Google se lee "Sabor Urbano · Catálogo"; al compartir por WhatsApp se ve solo el nombre (openGraph).
     title: `${business.name} · Catálogo`,
     description,
-    ...(business.logo && { icons: { icon: business.logo, apple: business.logo } }),
+    ...(business.logo && { icons: { icon: imageAt(business.logo, 320), apple: imageAt(business.logo, 320) } }),
     // Las tiendas de ejemplo no son negocios reales: no deben aparecer en Google.
     // Las páginas del negocio que no definen robots (catálogo y productos) heredan esto.
     ...(business.isDemo && { robots: { index: false, follow: true } }),
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[businessId]">)
       locale: "es_PE",
       type: "website",
       // openGraph reemplaza entero al del layout raíz, así que la imagen de Noduza se repite como respaldo.
-      images: [business.logo ? { url: business.logo, alt: business.name } : NODUZA_SHARE_IMAGE],
+      images: [business.logo ? shareImage(business.logo, business.name) : NODUZA_SHARE_IMAGE],
     },
   };
 }

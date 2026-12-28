@@ -9,6 +9,7 @@ import {
   toCartProduct,
 } from "../../catalog";
 import { priceFormatter } from "@/lib/format";
+import { shareImage } from "@/lib/image";
 import { NODUZA_SHARE_IMAGE, SITE_URL } from "@/lib/share";
 import { JsonLd, clip } from "@/lib/seo";
 import type { Business, ProductDetail } from "@/lib/api";
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: PageProps<"/[businessId]/prod
       siteName: business.name,
       locale: "es_PE",
       type: "website",
-      images: [image ? { url: image, alt: product.imageUrl ? product.name : business.name } : NODUZA_SHARE_IMAGE],
+      images: [image ? shareImage(image, product.imageUrl ? product.name : business.name) : NODUZA_SHARE_IMAGE],
     },
   };
 }
