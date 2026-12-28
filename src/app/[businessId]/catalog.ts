@@ -66,6 +66,7 @@ export function toCartProduct(product: Product): CartProduct {
     price: Number(product.price),
     imageUrl: product.imageUrl,
     stock: product.stock,
+    categoryId: product.category.id,
   };
 }
 

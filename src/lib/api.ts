@@ -1,4 +1,5 @@
 import "server-only";
+import type { Offer } from "./offers";
 
 // Equivalente a `baseURLApiGateway` del proyecto Angular.
 const API_URL = process.env.BASE_URL_API_GATEWAY;
@@ -135,6 +136,16 @@ export async function getCategories(businessId: string): Promise<Category[]> {
     return await apiGet<Category[]>("/v1/storefront/categories", { businessId });
   } catch {
     return [];
+  }
+}
+
+// Ofertas vigentes. Si falla (por ejemplo, la API aún no tiene este endpoint), el catálogo se muestra con los
+// precios normales. `now` es la hora con la que el servidor dibuja los precios y la cuenta regresiva.
+export async function getOffers(businessId: string): Promise<{ offers: Offer[]; now: number }> {
+  try {
+    return { offers: await apiGet<Offer[]>("/v1/storefront/offers", { businessId }), now: Date.now() };
+  } catch {
+    return { offers: [], now: Date.now() };
   }
 }
 

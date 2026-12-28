@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { Business } from "@/lib/api";
+import { getOffers, type Business } from "@/lib/api";
 import { imageAt, shareImage } from "@/lib/image";
 import { NODUZA_SHARE_IMAGE } from "@/lib/share";
 import { clip } from "@/lib/seo";
 import { themeStyle } from "@/lib/theme";
 import { CartProvider } from "./cart";
 import { businessContact, getBusinessOrNotFound, getStoreOrRedirect } from "./catalog";
+import { OffersProvider } from "./offers";
 import { BookIcon, GlobeIcon, MailIcon, MapPinIcon, WhatsAppIcon } from "./icons";
 
 // Metadatos del catálogo: el logo del negocio es el favicon y la imagen al compartir el enlace.
@@ -41,21 +42,24 @@ export async function generateMetadata({ params }: LayoutProps<"/[businessId]">)
 export default async function BusinessLayout({ children, params }: LayoutProps<"/[businessId]">) {
   const { businessId } = await params;
   const business = await getStoreOrRedirect(businessId);
+  const { offers, now } = await getOffers(business.id);
 
   return (
     <div style={themeStyle(business.catalogSettings)} className="flex flex-1 flex-col bg-background font-sans text-foreground">
       {business.isDemo && <DemoBar />}
       {/* El carrito se guarda con el id: no se pierde si la tienda cambia su enlace. */}
-      <CartProvider
-        businessId={business.id}
-        businessName={business.name}
-        phone={business.phone}
-        address={business.address}
-        currency={business.currency}
-      >
-        <div className="flex-1">{children}</div>
-        <BusinessFooter business={business} />
-      </CartProvider>
+      <OffersProvider offers={offers} serverNow={now} currency={business.currency}>
+        <CartProvider
+          businessId={business.id}
+          businessName={business.name}
+          phone={business.phone}
+          address={business.address}
+          currency={business.currency}
+        >
+          <div className="flex-1">{children}</div>
+          <BusinessFooter business={business} />
+        </CartProvider>
+      </OffersProvider>
     </div>
   );
 }

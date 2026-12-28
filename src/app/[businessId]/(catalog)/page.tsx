@@ -13,9 +13,9 @@ import {
 } from "../catalog";
 import { MapPinIcon } from "../icons";
 import { ExpandableDescription, ShareCatalogButton } from "./header-actions";
-import { priceFormatter } from "@/lib/format";
 import { imageAt } from "@/lib/image";
 import { ProductImage } from "../product-image";
+import { OfferBanner, ProductPrice } from "../offers";
 import { catalogHref, CategoryFilter, Pagination, ProductSearch } from "./search-and-pages";
 
 
@@ -60,7 +60,6 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const products = await getProducts(business.id, page, PAGE_SIZE, q, categoria);
 
   const totalPages = Math.max(1, Math.ceil(products.total / PAGE_SIZE));
-  const formatPrice = priceFormatter(business.currency);
   // Un negocio sin productos no necesita buscador.
   const showSearch = q !== "" || products.total > 0;
   // Con una sola categoría los filtros y los títulos no aportan nada.
@@ -83,6 +82,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
           Esta tienda todavía no recibe pedidos por aquí. Puedes ver sus productos y escribirle por sus redes sociales.
         </p>
       )}
+
+      <OfferBanner slug={slug} />
 
       {showSearch && <ProductSearch slug={slug} q={q} />}
       {showCategories && <CategoryFilter slug={slug} q={q} categories={categories} active={categoria} />}
@@ -118,7 +119,6 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                     key={product.id}
                     slug={slug}
                     product={product}
-                    formatPrice={formatPrice}
                     showCategory={showingAll && !grouped}
                   />
                 ))}
@@ -262,15 +262,14 @@ function BusinessInfo({ business }: { business: Business }) {
 function ProductCard({
   slug,
   product,
-  formatPrice,
   showCategory,
 }: {
   slug: string;
   product: Product;
-  formatPrice: (n: number) => string;
   // Solo si no se ve ya en el título del grupo o en el filtro elegido.
   showCategory: boolean;
 }) {
+  const cartProduct = toCartProduct(product);
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-foreground/10 transition-shadow hover:shadow-md">
       <Link href={`/${slug}/productos/${product.id}`} className="group block">
@@ -288,8 +287,8 @@ function ProductCard({
       </Link>
       {/* Al fondo de la tarjeta: los botones de una fila quedan alineados aunque un nombre ocupe dos líneas. */}
       <div className="mt-auto px-3 pb-3">
-        <p className="mt-1 font-semibold">{formatPrice(Number(product.price))}</p>
-        <AddToCartButton product={toCartProduct(product)} />
+        <ProductPrice product={cartProduct} />
+        <AddToCartButton product={cartProduct} />
       </div>
     </li>
   );

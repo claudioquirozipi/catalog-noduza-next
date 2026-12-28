@@ -12,12 +12,20 @@ import { priceFormatter } from "@/lib/format";
 import { shareImage } from "@/lib/image";
 import { NODUZA_SHARE_IMAGE, SITE_URL } from "@/lib/share";
 import { JsonLd, clip } from "@/lib/seo";
-import type { Business, ProductDetail } from "@/lib/api";
+import { getOffers, type Business, type ProductDetail } from "@/lib/api";
+import { isActive, productOffers, type AppliedOffer } from "@/lib/offers";
+import { ProductPrice } from "../../offers";
 
 const productPath = (slug: string, id: number) => `/${slug}/productos/${id}`;
 
+// Oferta que baja el precio de una sola unidad (las ofertas por cantidad no cambian el precio publicado).
+async function currentOffer(business: Business, product: ProductDetail) {
+  const { offers, now } = await getOffers(business.id);
+  return productOffers(offers.filter((offer) => isActive(offer, now)), toCartProduct(product)).direct;
+}
+
 // Datos estructurados del producto (schema.org/Product): Google puede mostrar el precio y si hay stock.
-function productJsonLd(business: Business, product: ProductDetail) {
+function productJsonLd(business: Business, product: ProductDetail, offer: AppliedOffer | null) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -29,7 +37,8 @@ function productJsonLd(business: Business, product: ProductDetail) {
     offers: {
       "@type": "Offer",
       url: `${SITE_URL}${productPath(business.slug, product.id)}`,
-      price: Number(product.price).toFixed(2),
+      price: (offer?.price ?? Number(product.price)).toFixed(2),
+      ...(offer && { priceValidUntil: offer.offer.endsAt }),
       priceCurrency: business.currency,
       availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       seller: { "@type": "Organization", name: business.name },
@@ -44,8 +53,9 @@ export async function generateMetadata({ params }: PageProps<"/[businessId]/prod
   const business = await getBusinessOrNotFound(key);
   const product = await getProductOrNotFound(business.id, productId);
   const title = `${product.name} · ${business.name}`;
+  const price = (await currentOffer(business, product))?.price ?? Number(product.price);
   const description = clip(
-    product.description?.trim() || `${priceFormatter(business.currency)(Number(product.price))} en ${business.name}`,
+    product.description?.trim() || `${priceFormatter(business.currency)(price)} en ${business.name}`,
   );
   const image = product.imageUrl || business.logo;
 
@@ -69,11 +79,12 @@ export default async function ProductPage({ params }: PageProps<"/[businessId]/p
   const { businessId: key, productId } = await params;
   const business = await getBusinessOrNotFound(key);
   const product = await getProductOrNotFound(business.id, productId);
-  const formatPrice = priceFormatter(business.currency);
+  const cartProduct = toCartProduct(product);
+  const offer = await currentOffer(business, product);
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-12">
-      <JsonLd data={productJsonLd(business, product)} />
+      <JsonLd data={productJsonLd(business, product, offer)} />
       <Link href={`/${business.slug}`} className="text-sm text-foreground/70 hover:underline">
         ← Volver a {business.name}
       </Link>
@@ -86,7 +97,7 @@ export default async function ProductPage({ params }: PageProps<"/[businessId]/p
           <ViewTransition name={productNameTransition(product.id)} share="morph" default="none">
             <h1 className="w-fit text-3xl font-semibold">{product.name}</h1>
           </ViewTransition>
-          <p className="mt-2 text-2xl font-semibold">{formatPrice(Number(product.price))}</p>
+          <ProductPrice product={cartProduct} detail />
           {product.code && <p className="mt-1 text-sm text-foreground/60">Código: {product.code}</p>}
 
           {product.description && (
@@ -94,7 +105,7 @@ export default async function ProductPage({ params }: PageProps<"/[businessId]/p
           )}
 
           <div className="mt-6 max-w-xs">
-            <AddToCartButton product={toCartProduct(product)} />
+            <AddToCartButton product={cartProduct} />
           </div>
         </div>
       </div>

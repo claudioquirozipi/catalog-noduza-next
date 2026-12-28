@@ -5,7 +5,9 @@ import { trackEvent } from "@/lib/analytics";
 import { whatsappDigits } from "@/lib/whatsapp";
 import { priceFormatter } from "@/lib/format";
 import { imageAt } from "@/lib/image";
+import { discountLabel, priceCart } from "@/lib/offers";
 import { WhatsAppIcon } from "./icons";
+import { useActiveOffers } from "./offers";
 
 export type CartProduct = {
   id: number;
@@ -14,6 +16,8 @@ export type CartProduct = {
   price: number;
   imageUrl: string;
   stock: number;
+  // Para las ofertas por categoría. Los carritos guardados antes de que existieran no la tienen.
+  categoryId?: number;
 };
 
 type CartItem = CartProduct & { quantity: number };
@@ -252,20 +256,24 @@ function CartDrawer({
 
   const formatPrice = priceFormatter(currency);
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  // El carrito guarda el precio normal; el descuento se calcula cada vez, así que termina con la oferta.
+  const { lines, total, savings, almost } = priceCart(useActiveOffers(), items);
   const missingAddress = delivery === "delivery" && !deliveryAddress.trim();
 
   const whatsappLink = (text: string) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
 
   function orderMessage() {
-    const lines = [
+    const message = [
       `Hola ${businessName}, quiero hacer este pedido:`,
       "",
-      ...items.map(
+      ...lines.map(
         (item) =>
-          `• ${item.quantity} x ${item.name}${item.code ? ` (${item.code})` : ""} — ${formatPrice(item.price * item.quantity)}`,
+          `• ${item.quantity} x ${item.name}${item.code ? ` (${item.code})` : ""} — ${formatPrice(item.unitPrice * item.quantity)}${
+            item.applied ? ` (oferta: ${item.applied.offer.name}, antes ${formatPrice(item.price * item.quantity)})` : ""
+          }`,
       ),
       "",
+      ...(savings > 0 ? [`Ahorro: ${formatPrice(savings)}`] : []),
       `*Total: ${formatPrice(total)}*`,
     ];
     const details = [
@@ -277,8 +285,8 @@ function CartDrawer({
       payment && `Pago: ${payment}`,
       note.trim() && `Nota: ${note.trim()}`,
     ].filter((line): line is string => !!line);
-    if (details.length > 0) lines.push("", ...details);
-    return lines.join("\n");
+    if (details.length > 0) message.push("", ...details);
+    return message.join("\n");
   }
 
   return (
@@ -329,7 +337,7 @@ function CartDrawer({
                 {/* Productos y datos de entrega se desplazan juntos; el total y el botón quedan fijos abajo. */}
                 <div className="flex-1 overflow-y-auto">
                   <ul className="divide-y divide-foreground/15 px-4">
-                    {items.map((item) => (
+                    {lines.map((item) => (
                       <li key={item.id} className="flex gap-3 py-3">
                         {item.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary ya entrega la imagen optimizada (lib/image.ts)
@@ -339,7 +347,17 @@ function CartDrawer({
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{item.name}</p>
-                          <p className="text-sm text-foreground/60">{formatPrice(item.price)} c/u</p>
+                          <p className="text-sm text-foreground/60">
+                            {formatPrice(item.unitPrice)} c/u
+                            {item.applied && (
+                              <>
+                                {" "}
+                                <span className="sr-only">Precio normal: </span>
+                                <s>{formatPrice(item.price)}</s>
+                              </>
+                            )}
+                          </p>
+                          {item.applied && <p className="truncate text-xs text-foreground/60">{item.applied.offer.name}</p>}
                           <div className="mt-1 flex items-center gap-2">
                             <QuantityButton label="Quitar uno" onClick={() => setQuantity(item.id, item.quantity - 1)}>
                               −
@@ -361,7 +379,7 @@ function CartDrawer({
                             </button>
                           </div>
                         </div>
-                        <p className="shrink-0 font-semibold">{formatPrice(item.price * item.quantity)}</p>
+                        <p className="shrink-0 font-semibold">{formatPrice(item.unitPrice * item.quantity)}</p>
                       </li>
                     ))}
                   </ul>
@@ -424,6 +442,18 @@ function CartDrawer({
                 </div>
 
                 <footer className="space-y-3 border-t border-foreground/15 p-4">
+                  {almost.map(({ offer, missing }) => (
+                    <p key={offer.id} className="rounded-md bg-foreground/5 px-3 py-2 text-sm">
+                      {missing === 1 ? "Te falta 1 producto" : `Te faltan ${missing} productos`} de «{offer.name}» para tener{" "}
+                      {discountLabel(offer, formatPrice)}.
+                    </p>
+                  ))}
+                  {savings > 0 && (
+                    <div className="flex items-center justify-between text-sm">
+                      <span>Ahorras</span>
+                      <span>{formatPrice(savings)}</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-lg font-semibold">
                     <span>Total</span>
                     <span>{formatPrice(total)}</span>
