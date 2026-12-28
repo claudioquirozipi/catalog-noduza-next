@@ -3,11 +3,15 @@ import Link from "next/link";
 import type { Category } from "@/lib/api";
 import { SearchIcon } from "../icons";
 
-// URL del catálogo conservando la búsqueda y la categoría; la página 1 no se escribe en la URL.
-export function catalogHref(slug: string, { q, page, categoria }: { q?: string; page?: number; categoria?: number }) {
+// URL del catálogo conservando la búsqueda, la categoría y la oferta; la página 1 no se escribe en la URL.
+export function catalogHref(
+  slug: string,
+  { q, page, categoria, oferta }: { q?: string; page?: number; categoria?: number; oferta?: number },
+) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (categoria) params.set("categoria", String(categoria));
+  if (oferta) params.set("oferta", String(oferta));
   if (page && page > 1) params.set("page", String(page));
   const query = params.toString();
   return `/${slug}${query ? `?${query}` : ""}`;
@@ -24,7 +28,8 @@ export function CategoryFilter({
   slug: string;
   q: string;
   categories: Category[];
-  active: number | undefined;
+  // undefined = "Todos"; null = ninguno marcado (se está viendo una oferta).
+  active: number | null | undefined;
 }) {
   const chip = "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors";
   const on = `${chip} border-primary bg-primary text-primary-foreground`;
@@ -35,8 +40,8 @@ export function CategoryFilter({
       <Link
         href={catalogHref(slug, { q })}
         scroll={false}
-        aria-current={active ? undefined : "page"}
-        className={active ? off : on}
+        aria-current={active === undefined ? "page" : undefined}
+        className={active === undefined ? on : off}
       >
         Todos
       </Link>
@@ -104,16 +109,18 @@ export function Pagination({
   slug,
   q,
   categoria,
+  oferta,
   page,
   totalPages,
 }: {
   slug: string;
   q: string;
   categoria?: number;
+  oferta?: number;
   page: number;
   totalPages: number;
 }) {
-  const href = (p: number) => catalogHref(slug, { q, categoria, page: p });
+  const href = (p: number) => catalogHref(slug, { q, categoria, oferta, page: p });
   const itemClass = "flex h-9 min-w-9 items-center justify-center rounded-md px-2";
 
   return (

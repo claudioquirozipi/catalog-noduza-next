@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, use, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, use, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { priceFormatter } from "@/lib/format";
-import { discountLabel, endDateLabel, isActive, productOffers, timeLeft, type Offer, type Priced } from "@/lib/offers";
+import { endDateLabel, isActive, productOffers, shortDiscount, timeLeft, type Offer, type Priced } from "@/lib/offers";
 
 // Las ofertas empiezan y terminan solas aunque la página quede abierta: el reloj avisa cada segundo, pero React
 // solo vuelve a dibujar cuando cambia el texto que se lee (la lista de vigentes o la cuenta regresiva).
@@ -46,7 +46,7 @@ export function OffersProvider({
   return <OffersContext value={value}>{children}</OffersContext>;
 }
 
-function useOffers() {
+export function useOffers() {
   const value = use(OffersContext);
   if (!value) throw new Error("useOffers debe usarse dentro de <OffersProvider>");
   return value;
@@ -56,7 +56,8 @@ export function useActiveOffers() {
   return useOffers().active;
 }
 
-function Countdown({ offer }: { offer: Offer }) {
+// Solo el tiempo ("2 d 5 h"); el texto "Termina en" lo pone quien lo usa.
+export function TimeLeft({ offer }: { offer: Offer }) {
   const { serverNow } = useOffers();
   const left = useSyncExternalStore(
     subscribeToClock,
@@ -65,99 +66,113 @@ function Countdown({ offer }: { offer: Offer }) {
   );
   return (
     <span className="whitespace-nowrap tabular-nums" title={`Hasta el ${endDateLabel(offer)}`}>
-      Termina en {left}
+      {left}
     </span>
   );
 }
 
-const conditionLabel = (offer: Offer) => (offer.minQuantity > 1 ? ` llevando ${offer.minQuantity} o más` : "");
-
-function scopeLabel(offer: Offer) {
-  if (offer.scope === "ALL") return "en toda la tienda";
-  if (offer.scope === "CATEGORY") return `en ${offer.categoryName}`;
-  return "en productos seleccionados";
+function offerDetails(offer: Offer) {
+  const scope =
+    offer.scope === "ALL"
+      ? "En toda la tienda"
+      : offer.scope === "CATEGORY"
+        ? `En ${offer.categoryName}`
+        : "En productos seleccionados";
+  return offer.minQuantity > 1 ? `${scope}, llevando ${offer.minQuantity} o más` : scope;
 }
 
-// Más ofertas que esto empujarían los productos fuera de la pantalla: se ven las que terminan antes.
-const MAX_BANNERS = 3;
+// Más filas que estas empujarían los productos fuera de la pantalla: el resto se abre con "Ver más".
+const VISIBLE_OFFERS = 3;
 
-export function OfferBanner({ slug }: { slug: string }) {
+// Un solo bloque con una fila por oferta, primero la que termina antes. Al tocar una se ven sus productos.
+export function OfferBanner({ slug, selected }: { slug: string; selected?: number }) {
   const { active, currency } = useOffers();
+  const [expanded, setExpanded] = useState(false);
   if (active.length === 0) return null;
   const formatPrice = priceFormatter(currency);
+  const hidden = active.length - VISIBLE_OFFERS;
 
   return (
-    <ul aria-label="Ofertas" className="mb-6 space-y-2">
-      {active.slice(0, MAX_BANNERS).map((offer) => {
-        const content = (
-          <>
-            <span className="min-w-0 wrap-break-word">
-              <strong className="font-semibold">{offer.name}</strong>
-              <span className="block text-sm opacity-90">
-                {discountLabel(offer, formatPrice)}
-                {conditionLabel(offer)}, {scopeLabel(offer)}
+    <section aria-label="Ofertas" className="mb-6 overflow-hidden rounded-xl bg-primary text-primary-foreground">
+      <ul className="divide-y divide-primary-foreground/20">
+        {(expanded ? active : active.slice(0, VISIBLE_OFFERS)).map((offer) => {
+          const content = (
+            <>
+              <strong
+                className={`min-w-20 shrink-0 leading-none font-extrabold tracking-tight whitespace-nowrap sm:min-w-28 ${
+                  offer.type === "PERCENT" ? "text-4xl sm:text-5xl" : "text-2xl sm:text-4xl"
+                }`}
+              >
+                {shortDiscount(offer, formatPrice)}
+                <span className="sr-only"> {offer.type === "PERCENT" ? "de descuento" : "menos en cada uno"}</span>
+              </strong>
+              <span className="min-w-0 flex-1 text-sm leading-snug">
+                <strong className="block text-base leading-tight font-semibold wrap-break-word">{offer.name}</strong>
+                {offerDetails(offer)}
               </span>
-            </span>
-            <span className="text-sm font-semibold sm:text-right">
-              <Countdown offer={offer} />
-              <span className="block text-xs font-normal opacity-90">Hasta el {endDateLabel(offer)}</span>
-            </span>
-          </>
-        );
-        const className =
-          "flex flex-col gap-1 rounded-lg bg-primary px-4 py-3 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-4";
-        return (
-          <li key={offer.id}>
-            {offer.scope === "CATEGORY" ? (
-              <Link href={`/${slug}?categoria=${offer.categoryId}`} scroll={false} className={`${className} transition-colors hover:bg-primary/90`}>
-                {content}
-              </Link>
-            ) : (
-              <div className={className}>{content}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// Precio de un producto con sus ofertas. `detail` (página del producto) agrega el nombre y la cuenta regresiva.
-export function ProductPrice({ product, detail = false }: { product: Priced; detail?: boolean }) {
-  const { active, currency } = useOffers();
-  const formatPrice = priceFormatter(currency);
-  const { direct, byQuantity } = productOffers(active, product);
-
-  return (
-    <>
-      <p className={detail ? "mt-2 text-2xl font-semibold" : "mt-1 font-semibold"}>
-        {direct ? (
-          <>
-            <span className="sr-only">Precio de oferta: </span>
-            {formatPrice(direct.price)}{" "}
-            <span className="sr-only">Precio normal: </span>
-            <s className={`font-normal text-foreground/60 ${detail ? "text-lg" : "text-sm"}`}>{formatPrice(product.price)}</s>
-          </>
-        ) : (
-          formatPrice(product.price)
-        )}
-      </p>
-      {detail && direct && <OfferNote offer={direct.offer} />}
-      {byQuantity && (
-        <p className={detail ? "mt-3 font-medium" : "text-xs text-foreground/70"}>
-          {formatPrice(byQuantity.price)} c/u llevando {byQuantity.offer.minQuantity} o más
-        </p>
+              <span className="shrink-0 text-right text-xs leading-snug">
+                Termina en
+                <strong className="block text-sm font-semibold">
+                  <TimeLeft offer={offer} />
+                </strong>
+              </span>
+            </>
+          );
+          const className = "flex items-center gap-3 px-4 py-3 sm:gap-5";
+          return (
+            <li key={offer.id}>
+              {offer.scope === "ALL" ? (
+                <div className={className}>{content}</div>
+              ) : (
+                <Link
+                  href={`/${slug}?${offer.scope === "CATEGORY" ? `categoria=${offer.categoryId}` : `oferta=${offer.id}`}`}
+                  scroll={false}
+                  aria-current={offer.id === selected ? "page" : undefined}
+                  className={`${className} transition-colors hover:bg-primary-foreground/10 aria-[current]:bg-primary-foreground/10`}
+                >
+                  {content}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          className="w-full border-t border-primary-foreground/20 px-4 py-3 text-sm font-medium transition-colors hover:bg-primary-foreground/10"
+        >
+          {expanded ? "Ver menos" : hidden === 1 ? "Ver 1 oferta más" : `Ver ${hidden} ofertas más`}
+        </button>
       )}
-      {detail && byQuantity && <OfferNote offer={byQuantity.offer} mix />}
-    </>
+    </section>
   );
 }
 
-function OfferNote({ offer, mix = false }: { offer: Offer; mix?: boolean }) {
+// Etiquetas sobre la foto, con el número del mismo tamaño: la del descuento que vale desde la primera unidad y
+// la del que pide una cantidad. Esta lleva la condición adentro, para que nadie espere ese precio llevando uno.
+export function OfferTags({ product }: { product: Priced }) {
+  const { active, currency } = useOffers();
+  const { direct, byQuantity } = productOffers(active, product);
+  if (!direct && !byQuantity) return null;
+  const formatPrice = priceFormatter(currency);
+  const tag = "flex flex-wrap items-baseline justify-end gap-x-1 rounded-2xl bg-foreground px-2.5 py-1 leading-6 text-background shadow-sm";
+
   return (
-    <p className="mt-1 text-sm text-foreground/70">
-      {offer.name} · <Countdown offer={offer} />
-      {mix && !(offer.scope === "PRODUCTS" && offer.productIds.length === 1) && " · Puedes combinar los productos de la oferta"}
-    </p>
+    <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-col items-end gap-1">
+      {direct && (
+        <span className={tag}>
+          <strong className="font-bold whitespace-nowrap">-{shortDiscount(direct.offer, formatPrice)}</strong>
+        </span>
+      )}
+      {byQuantity && (
+        <span className={tag}>
+          <strong className="font-bold whitespace-nowrap">-{shortDiscount(byQuantity.offer, formatPrice)}</strong>
+          <span className="text-xs font-medium whitespace-nowrap">llevando {byQuantity.offer.minQuantity}+</span>
+        </span>
+      )}
+    </div>
   );
 }

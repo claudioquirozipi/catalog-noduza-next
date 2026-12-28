@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { getCategories, getProducts, type Business, type Product } from "@/lib/api";
+import { getCategories, getOffers, getProducts, type Business, type Product } from "@/lib/api";
 import { SITE_URL } from "@/lib/share";
 import { JsonLd } from "@/lib/seo";
 import { AddToCartButton } from "../cart";
@@ -14,8 +14,10 @@ import {
 import { MapPinIcon } from "../icons";
 import { ExpandableDescription, ShareCatalogButton } from "./header-actions";
 import { imageAt } from "@/lib/image";
+import { endDateLabel, isActive } from "@/lib/offers";
 import { ProductImage } from "../product-image";
-import { OfferBanner, ProductPrice } from "../offers";
+import { OfferBanner, OfferTags } from "../offers";
+import { ProductPrice } from "../product-price";
 import { catalogHref, CategoryFilter, Pagination, ProductSearch } from "./search-and-pages";
 
 
@@ -25,31 +27,31 @@ const PAGE_SIZE = 20;
 // una sola cuadrícula en vez de un título por categoría.
 const MIN_PRODUCTS_PER_GROUP = 3;
 
-// Lee ?page=, ?q= y ?categoria= de la URL. Una categoría que no es un número se ignora.
+// Lee ?page=, ?q=, ?categoria= y ?oferta= de la URL. Una categoría u oferta que no es un número se ignora.
 function readParams(sp: { [key: string]: string | string[] | undefined }) {
   const page = Math.max(1, Number(sp.page) || 1);
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const categoria = Number(sp.categoria);
-  return { page, q, categoria: Number.isInteger(categoria) && categoria > 0 ? categoria : undefined };
+  const id = (value: unknown) => (Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : undefined);
+  return { page, q, categoria: id(sp.categoria), oferta: id(sp.oferta) };
 }
 
 // Enlace canónico: Google cuenta como una sola página el catálogo con el id, con un slug viejo o con el actual.
 // Las páginas 2, 3… y cada categoría son canónicas de sí mismas (tienen otros productos). Las búsquedas no se
-// indexan: repetirían los mismos productos en miles de URLs.
+// indexan: repetirían los mismos productos en miles de URLs. Una oferta es pasajera: su canónica es el catálogo.
 export async function generateMetadata({ params, searchParams }: PageProps<"/[businessId]">): Promise<Metadata> {
   const { businessId: key } = await params;
-  const { page, q, categoria } = readParams(await searchParams);
+  const { page, q, categoria, oferta } = readParams(await searchParams);
   const business = await getBusinessOrNotFound(key);
 
   return {
-    alternates: { canonical: catalogHref(business.slug, { page, categoria }) },
+    alternates: { canonical: catalogHref(business.slug, oferta ? {} : { page, categoria }) },
     ...(q && { robots: { index: false, follow: true } }),
   };
 }
 
 export default async function CatalogPage({ params, searchParams }: PageProps<"/[businessId]">) {
   const { businessId: key } = await params;
-  const { page, q, categoria: categoriaParam } = readParams(await searchParams);
+  const { page, q, categoria: categoriaParam, oferta: ofertaParam } = readParams(await searchParams);
 
   // Los enlaces viejos (id largo o slug anterior) ya los redirige el layout al slug actual.
   const business = await getBusinessOrNotFound(key);
@@ -57,16 +59,19 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
   const categories = await getCategories(business.id);
   // Una categoría que ya no existe o quedó vacía (enlace viejo) muestra todos los productos.
   const categoria = categories.some((c) => c.id === categoriaParam) ? categoriaParam : undefined;
-  const products = await getProducts(business.id, page, PAGE_SIZE, q, categoria);
+  // Una oferta que ya terminó (enlace viejo) también muestra todos los productos.
+  const { offers, now } = await getOffers(business.id);
+  const offer = offers.find((o) => o.id === ofertaParam && isActive(o, now));
+  const products = await getProducts(business.id, page, PAGE_SIZE, q, categoria, offer?.id);
 
   const totalPages = Math.max(1, Math.ceil(products.total / PAGE_SIZE));
   // Un negocio sin productos no necesita buscador.
-  const showSearch = q !== "" || products.total > 0;
+  const showSearch = q !== "" || !!offer || products.total > 0;
   // Con una sola categoría los filtros y los títulos no aportan nada.
   const showCategories = categories.length > 1;
   // En "Todos" los productos van bajo el título de su categoría (la API los manda ordenados por categoría),
   // salvo que haya muy pocos por categoría o sea una búsqueda: ahí van juntos y la tarjeta dice su categoría.
-  const showingAll = showCategories && !categoria;
+  const showingAll = showCategories && !categoria && !offer;
   const smallCategories = categories.filter((c) => c.productCount < MIN_PRODUCTS_PER_GROUP).length;
   const grouped = showingAll && !q && smallCategories < categories.length / 2;
   const groups = grouped ? groupByCategory(products.items) : [{ name: null, items: products.items }];
@@ -83,10 +88,19 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
         </p>
       )}
 
-      <OfferBanner slug={slug} />
+      <OfferBanner slug={slug} selected={offer?.id} />
 
       {showSearch && <ProductSearch slug={slug} q={q} />}
-      {showCategories && <CategoryFilter slug={slug} q={q} categories={categories} active={categoria} />}
+      {showCategories && <CategoryFilter slug={slug} q={q} categories={categories} active={offer ? null : categoria} />}
+
+      {offer && (
+        <p className="mb-4 text-sm text-foreground/70">
+          Productos de «{offer.name}», hasta el {endDateLabel(offer)} ·{" "}
+          <Link href={catalogHref(slug, {})} scroll={false} className="underline">
+            Ver todos
+          </Link>
+        </p>
+      )}
 
       {q && products.total > 0 && (
         <p className="mb-4 text-sm text-foreground/70">
@@ -106,7 +120,9 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
             </Link>
           </p>
         ) : (
-          <p className="text-foreground/70">Este negocio aún no tiene productos.</p>
+          <p className="text-foreground/70">
+            {offer ? "Esta oferta no tiene productos disponibles por ahora." : "Este negocio aún no tiene productos."}
+          </p>
         )
       ) : (
         <div className="space-y-10">
@@ -119,7 +135,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
                     key={product.id}
                     slug={slug}
                     product={product}
-                    showCategory={showingAll && !grouped}
+                    showCategory={showCategories && !categoria && !grouped}
                   />
                 ))}
               </ul>
@@ -128,7 +144,7 @@ export default async function CatalogPage({ params, searchParams }: PageProps<"/
         </div>
       )}
 
-      {totalPages > 1 && <Pagination slug={slug} q={q} categoria={categoria} page={page} totalPages={totalPages} />}
+      {totalPages > 1 && <Pagination slug={slug} q={q} categoria={categoria} oferta={offer?.id} page={page} totalPages={totalPages} />}
     </main>
     </>
   );
@@ -273,11 +289,14 @@ function ProductCard({
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-foreground/10 transition-shadow hover:shadow-md">
       <Link href={`/${slug}/productos/${product.id}`} className="group block">
-        <ProductImage
-          product={product}
-          loading="lazy"
-          sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
-        />
+        <div className="relative">
+          <ProductImage
+            product={product}
+            loading="lazy"
+            sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
+          />
+          <OfferTags product={cartProduct} />
+        </div>
         <div className="px-3 pt-3">
           {showCategory && <p className="mb-0.5 truncate text-xs text-foreground/60">{product.category.name}</p>}
           <ViewTransition name={productNameTransition(product.id)} share="morph" default="none">

@@ -37,6 +37,11 @@ function useCart() {
   return cart;
 }
 
+// Para mostrar en cada producto el precio que ya consiguió el carrito. Sin carrito (tienda sin WhatsApp), vacío.
+export function useCartItems() {
+  return use(CartContext)?.items ?? EMPTY;
+}
+
 // --- Persistencia en localStorage (una entrada por negocio) ---
 
 const EMPTY: CartItem[] = [];

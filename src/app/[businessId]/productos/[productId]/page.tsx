@@ -14,7 +14,8 @@ import { NODUZA_SHARE_IMAGE, SITE_URL } from "@/lib/share";
 import { JsonLd, clip } from "@/lib/seo";
 import { getOffers, type Business, type ProductDetail } from "@/lib/api";
 import { isActive, productOffers, type AppliedOffer } from "@/lib/offers";
-import { ProductPrice } from "../../offers";
+import { OfferTags } from "../../offers";
+import { ProductPrice } from "../../product-price";
 
 const productPath = (slug: string, id: number) => `/${slug}/productos/${id}`;
 
@@ -90,7 +91,10 @@ export default async function ProductPage({ params }: PageProps<"/[businessId]/p
       </Link>
 
       <div className="mt-4 grid gap-8 md:grid-cols-2">
-        <ProductImage product={product} loading="eager" sizes="(min-width: 1024px) 480px, (min-width: 768px) 50vw, 100vw" className="rounded-lg" />
+        <div className="relative">
+          <ProductImage product={product} loading="eager" sizes="(min-width: 1024px) 480px, (min-width: 768px) 50vw, 100vw" className="rounded-lg" />
+          <OfferTags product={cartProduct} />
+        </div>
 
         <div>
           <p className="text-sm text-foreground/60">{product.category.name}</p>

@@ -52,14 +52,19 @@ function best(offers: Offer[], product: Priced): AppliedOffer | null {
   return result;
 }
 
-// Lo que se muestra en un producto: el precio rebajado directo y, si conviene más, el precio por cantidad.
-export function productOffers(offers: Offer[], product: Priced) {
+const unitsIn = (offer: Offer, lines: Line[]) =>
+  lines.reduce((sum, line) => (appliesTo(offer, line) ? sum + line.quantity : sum), 0);
+
+// Lo que se muestra en un producto: el precio que ya vale (`direct`) y, si conviene más, el que pide llevar más
+// unidades (`byQuantity`). Con `cart`, una oferta por cantidad que el carrito ya alcanzó pasa a ser el precio que vale.
+export function productOffers(offers: Offer[], product: Priced, cart: Line[] = []) {
+  const reached = (offer: Offer) => offer.minQuantity <= 1 || unitsIn(offer, cart) >= offer.minQuantity;
   const direct = best(
-    offers.filter((o) => o.minQuantity <= 1),
+    offers.filter((o) => reached(o)),
     product,
   );
   const byQuantity = best(
-    offers.filter((o) => o.minQuantity > 1),
+    offers.filter((o) => !reached(o)),
     product,
   );
   return {
@@ -67,9 +72,6 @@ export function productOffers(offers: Offer[], product: Priced) {
     byQuantity: byQuantity && byQuantity.price < (direct?.price ?? product.price) ? byQuantity : null,
   };
 }
-
-const unitsIn = (offer: Offer, lines: Line[]) =>
-  lines.reduce((sum, line) => (appliesTo(offer, line) ? sum + line.quantity : sum), 0);
 
 export function priceCart<T extends Line>(offers: Offer[], lines: T[]) {
   const reached = offers.filter((offer) => unitsIn(offer, lines) >= offer.minQuantity);
@@ -98,6 +100,11 @@ export function priceCart<T extends Line>(offers: Offer[], lines: T[]) {
 // "20% de descuento" o "S/ 5.00 menos en cada uno".
 export function discountLabel(offer: Offer, formatPrice: (n: number) => string) {
   return offer.type === "PERCENT" ? `${offer.value}% de descuento` : `${formatPrice(offer.value)} menos en cada uno`;
+}
+
+// Para el número grande del banner y las etiquetas: "20%" o "S/ 10" (sin decimales si no hacen falta).
+export function shortDiscount(offer: Offer, formatPrice: (n: number) => string) {
+  return offer.type === "PERCENT" ? `${offer.value}%` : formatPrice(offer.value).replace(/\.00$/, "");
 }
 
 // "2 d 5 h", "5 h 12 min", "12 min 30 s": siempre las dos unidades más grandes.

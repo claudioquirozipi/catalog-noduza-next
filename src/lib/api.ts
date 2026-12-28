@@ -117,13 +117,14 @@ export function getBusiness(key: string) {
 }
 
 // La API los devuelve ordenados por categoría y luego por nombre (para mostrarlos agrupados).
-export function getProducts(businessId: string, page = 1, limit = 20, search?: string, categoryId?: number) {
+export function getProducts(businessId: string, page = 1, limit = 20, search?: string, categoryId?: number, offerId?: number) {
   return apiGet<Paginated<Product>>("/v1/storefront/products", {
     businessId,
     page,
     limit,
     ...(search ? { search } : {}),
     ...(categoryId ? { categoryId } : {}),
+    ...(offerId ? { offerId } : {}),
   });
 }
 
